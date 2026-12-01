@@ -153,7 +153,7 @@ SS features need Elasticsearch through the JSPs (WAR mode) and are disabled in
 static/standalone mode.
 
 JanusGraph / Elasticsearch service targets (`janus-start`, `janus-start-cors`,
-`janus-stop`, `janus-restart`, `janus-patch`, `janus-init`, `es-*`, `import-*`)
+`janus-stop`, `janus-restart`, `janus-patch`, `es-start`, `es-stop`, `es-setup`, `import-*`)
 act on real servers configured in the site file — do not run them unless that
 is the explicit task.
 

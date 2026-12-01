@@ -1073,14 +1073,15 @@
     <exec executable="../src/sh/stopES.sh"/>
     </target>
     
+<!-- script src/sh/cleanES.sh removed (not needed)
     <target name="es-clean"
           description="Clean Elastic Search">
     <echo>Cleaning Elastic Search</echo>
-    <!--exec executable="../src/sh/cleanES.sh"/--><!-- the script needs elasticsearch_hostname -->
     <exec executable="../src/sh/cleanES.sh">
       <env key="elasticsearch_hostname" value="${elasticsearch_hostname}"/>
       </exec>
     </target>
+  -->
    
     <target name="es-setup"
           description="Setup Elastic Search">
@@ -1091,11 +1092,13 @@
    
   <!-- Init JanusGraph ======================================================-->
   
+<!-- script src/sh/initJanus.sh removed (used a non-existent gremlin_console_Local alias)
    <target name="janus-init"
           description="Initialize JanusGraph">
     <echo>Initializing JanusGraph Database</echo>
     <exec executable="../src/sh/initJanus.sh"/>
     </target>
+  -->
     
   <!-- Extract Schema =======================================================-->
 
@@ -1388,8 +1391,6 @@
 			<fileset dir="../src/python" includes="*.sage"/>
       </copy>
     <javadoc packagenames="*"
-             doclet="org.jboss.apiviz.APIviz"
-             docletpath="../extlib/apiviz-1.3.4.jar:../extlib/jdepend-2.9.5.jar:../extlib/tools-1.8.0.jar"
              sourcepath="../src/java:../build"
              destdir="../doc/JavaDoc"
              author="true"
@@ -1431,20 +1432,20 @@
       <!--group title="Fink LightCurves"   packages="com.astrolabsoftware.FinkBrowser.LightCurces*"/--><!-- no such package -->
       <group title="Fink WebService"    packages="com.astrolabsoftware.FinkBrowser.WebService*"/>
       <group title="LehmanUtils"        packages="de.lehmannet.om.util*"/>
-      <link href="http://docs.oracle.com/javase/11/docs/api"/>
-      <link href="http://docs.groovy-lang.org/latest/html/api"/>
-      <link href="https://logging.apache.org/log4j/1.2/apidocs"/>
-      <link href="https://hc.apache.org/httpcomponents-client-ga/httpclient/apidocs"/>
-      <link href="http://stleary.github.io/JSON-java"/>
-      <link href="https://commons.apache.org/proper/commons-cli/apidocs"/>
-      <link href="https://javadoc.io/doc/org.janusgraph/janusgraph-core/latest"/>
-      <link href="https://tinkerpop.apache.org/javadocs/current/full"/>
-      <link href="http://www.beanshell.org/javadoc"/>
-      <link href="https://commons.apache.org/proper/commons-cli/apidocs"/>
-      <link href="https://cds-astro.github.io/cds-healpix-java/apidocs"/>
-      <link href="https://avro.apache.org/docs/1.8.2/api/java"/>
-      <link href="https://javadoc.io/doc/org.python/jython-standalone/latest"/>
-      <link href="https://www.py4j.org/_static/javadoc"/>
+      <!-- versions as bundled with JanusGraph 1.0.0 / Groovy 4.0.9; BeanShell is no longer used -->
+      <link href="https://docs.oracle.com/en/java/javase/17/docs/api/"/>
+      <link href="https://docs.groovy-lang.org/4.0.9/html/gapi/"/>
+      <link href="https://logging.apache.org/log4j/2.x/javadoc/log4j-api/"/>
+      <link href="https://javadoc.io/static/org.apache.httpcomponents/httpclient/4.5.14/"/>
+      <link href="https://javadoc.io/static/org.apache.httpcomponents/httpcore/4.4.16/"/>
+      <link href="https://stleary.github.io/JSON-java/"/>
+      <link href="https://commons.apache.org/proper/commons-cli/apidocs/"/>
+      <link href="https://javadoc.io/doc/org.janusgraph/janusgraph-core/1.0.0/"/>
+      <link href="https://tinkerpop.apache.org/javadocs/3.7.0/full/"/>
+      <link href="https://cds-astro.github.io/cds-healpix-java/apidocs/"/>
+      <link href="https://avro.apache.org/docs/1.11.3/api/java/"/>
+      <link href="https://javadoc.io/static/org.python/jython-standalone/2.7.3/"/>
+      <link href="https://www.py4j.org/_static/javadoc/"/>
       <classpath>
         <path refid="classpath.run"/>
         </classpath>
@@ -1468,20 +1469,19 @@
              footer="Written by: &lt;a href='http://cern.ch/hrivnac'&gt;J.Hrivnac&lt;/a&gt;&lt;br/&gt;&lt;a href='https://cern.ch/hrivnac/Activities/Packages/Lomikel'&gt;Documentation&lt;/a&gt; built ${TODAY} on ${os.name} by ${user.name}"
              overview="../src/groovy/com/Lomikel/overview.html"
              private="true">
-      <link href="http://docs.oracle.com/javase/11/docs/api"/>
-      <link href="http://docs.groovy-lang.org/latest/html/api"/>
-      <link href="http://www.beanshell.org/javadoc/"/>
-      <link packages="org.apache.logging.log4j." href="https://logging.apache.org/log4j/1.2/apidocs"/>
-      <link href="https://hc.apache.org/httpcomponents-client-ga/httpclient/apidocs"/>
-      <link href="http://stleary.github.io/JSON-java"/>
-      <link href="https://commons.apache.org/proper/commons-cli/apidocs"/>
-      <link href="https://javadoc.io/doc/org.janusgraph/janusgraph-core/latest"/>
-      <link href="https://tinkerpop.apache.org/javadocs/current/full"/>
-      <link href="http://www.beanshell.org/javadoc"/>
-      <link href="https://commons.apache.org/proper/commons-cli/apidocs"/>
-      <link href="https://cds-astro.github.io/cds-healpix-java/apidocs"/>
-      <link href="https://avro.apache.org/docs/1.8.2/api/java"/>
-      <link href="https://javadoc.io/doc/org.python/jython-standalone/latest"/>
+      <!-- groovydoc only links packages listed in "packages"; versions as bundled with JanusGraph 1.0.0 / Groovy 4.0.9 -->
+      <link packages="java.,javax." href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/"/>
+      <link packages="groovy.,org.codehaus.groovy.,org.apache.groovy." href="https://docs.groovy-lang.org/4.0.9/html/gapi/"/>
+      <link packages="org.apache.logging.log4j." href="https://logging.apache.org/log4j/2.x/javadoc/log4j-api/"/>
+      <link packages="org.apache.http.client.,org.apache.http.impl.client.,org.apache.http.conn." href="https://javadoc.io/static/org.apache.httpcomponents/httpclient/4.5.14/"/>
+      <link packages="org.apache.http." href="https://javadoc.io/static/org.apache.httpcomponents/httpcore/4.4.16/"/>
+      <link packages="org.json." href="https://stleary.github.io/JSON-java/"/>
+      <link packages="org.apache.commons.cli." href="https://commons.apache.org/proper/commons-cli/apidocs/"/>
+      <link packages="org.janusgraph." href="https://javadoc.io/doc/org.janusgraph/janusgraph-core/1.0.0/"/>
+      <link packages="org.apache.tinkerpop." href="https://tinkerpop.apache.org/javadocs/3.7.0/full/"/>
+      <link packages="cds.healpix." href="https://cds-astro.github.io/cds-healpix-java/apidocs/"/>
+      <link packages="org.apache.avro." href="https://avro.apache.org/docs/1.11.3/api/java/"/>
+      <link packages="org.python." href="https://javadoc.io/static/org.python/jython-standalone/2.7.3/"/>
       <link packages="com.Lomikel.,com.astrolabsoftware." href="https://cern.ch/hrivnac/Activities/Packages/Lomikel/JavaDoc"/>
       </groovydoc>
     </target>
