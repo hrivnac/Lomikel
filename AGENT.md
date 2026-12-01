@@ -112,7 +112,7 @@ cd ant
 source setup.sh
 lomikel_pure  -h                  # java -jar ../lib/Lomikel-<version>.exe.jar
 lomikel_janus                     # JanusGraph-enabled LUC shell
-lomikel_hbase / lomikel_hadoop / lomikel_all / lomikel_dl4j
+lomikel_hbase / lomikel_hadoop / lomikel_all
 gremlin_console_CC / gremlin_console_IJCLab   # Gremlin console with Lomikel init
 ```
 
