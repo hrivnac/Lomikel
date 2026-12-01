@@ -112,7 +112,7 @@ cd ant
 source setup.sh
 lomikel_pure  -h                  # java -jar ../lib/Lomikel-<version>.exe.jar
 lomikel_janus                     # JanusGraph-enabled LUC shell
-lomikel_hbase / lomikel_hadoop / lomikel_all / lomikel_dl4j
+lomikel_hbase / lomikel_hadoop / lomikel_all
 gremlin_console_CC / gremlin_console_IJCLab   # Gremlin console with Lomikel init
 ```
 
@@ -153,7 +153,7 @@ SS features need Elasticsearch through the JSPs (WAR mode) and are disabled in
 static/standalone mode.
 
 JanusGraph / Elasticsearch service targets (`janus-start`, `janus-start-cors`,
-`janus-stop`, `janus-restart`, `janus-patch`, `janus-init`, `es-*`, `import-*`)
+`janus-stop`, `janus-restart`, `janus-patch`, `es-start`, `es-stop`, `es-setup`, `import-*`)
 act on real servers configured in the site file — do not run them unless that
 is the explicit task.
 
