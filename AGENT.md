@@ -1,0 +1,218 @@
+# AGENT.md — working on Lomikel
+
+Lomikel is a set of general-purpose tools (Java, Groovy, Gremlin, JavaScript,
+Python) used mainly for the Fink alert broker: HBase / JanusGraph /
+Elasticsearch access, the `LUC` command-line shell, and the **FinkBrowser** web
+application (Graph Browser, AlertsView, LightCurveView, ClassificationView).
+
+Home page: https://cern.ch/hrivnac/Activities/Packages/Lomikel
+Repository: https://github.com/hrivnac/Lomikel
+
+## Repository layout
+
+| Path | Content |
+|---|---|
+| `ant/` | Build: `build.xml`, site property files, `setup.sh`, notes |
+| `src/java/com/Lomikel/` | Core Java (`Apps`, `DB`, `HBaser`, `HBaserNew`, `Januser`, `ElasticSearcher`, `Parquet`, `Py4J`, `GroovyServer`, `WebService`, `Utils`, …) |
+| `src/java/com/astrolabsoftware/FinkBrowser/` | Fink-specific Java |
+| `src/groovy/` | Groovy sources (compiled into the same JAR) |
+| `src/gremlin/` | Gremlin console/server scripts (schema, indexes, start/stop) |
+| `src/webservice/` | FinkBrowser WAR content (JSP, JS, CSS); standalone apps in `AlertsView/`, `LightCurveView/`, `ClassificationView/` |
+| `src/js/FinkTasks/` | Dependency-free JS graph helpers (`fink_graph.js`, `object_neighbors.js`, `most_points.js`) |
+| `src/python/FinkTasks/` | `fink-tasks` Python package (CLI tasks and MCP server) |
+| `src/sh/` | Shell helpers; `src/sh/cron/{CC,IJCLab}` production cron jobs |
+| `src/work/` | Groovy/Python job scripts run by cron (`CC/`, `IJCLab/`, …) |
+| `src/sys/janusgraph/` | JanusGraph server configurations |
+| `src/test/` | Tests (`java`, `groovy`, `js`, `python`, task-specific dirs) |
+| `src/AI/SKILL.md` | Public agent skill for Fink/Lomikel access |
+| `extlib/` | Bundled third-party JARs; `extlib/import/` holds JARs copied from external packages; `extlib/webservice/` holds web assets |
+| `data/` | Data packed into `Lomikel-data-<version>.jar` |
+
+Generated, git-ignored directories: `build/`, `lib/`, `run/`, `doc/`, `dist/`, `bin/`.
+
+## Prerequisites
+
+- **JDK 17** (sources compiled with `source/target=17`). Newer JDKs are not the
+  tested build JDK; set `JAVA_HOME` to a JDK 17.
+- **Apache Ant** (`/opt/ant` on the local site).
+- **JanusGraph 1.x** distribution (`janusgraph_dir`): its `lib/*.jar` are on the
+  build classpath and several JARs (Groovy, jline, …) are repacked from it.
+- **Groovy 4.0.9** (`groovy_dir`, matching the Groovy in JanusGraph).
+- External JARs listed in the site properties (commons-cli, javax.mail,
+  cds-healpix, org.json, parquet, jython, scala-library, commons-math3).
+  `ant init` copies them into `extlib/import/`; on sites without the original
+  installations, point the properties at `extlib/import/` (as `build-CC-*.properties` does).
+- Hadoop and HBase installations only for the HBase/Hadoop parts and the run classpath.
+- Node.js ≥ 18 and Python ≥ 3.10 for the JS/Python tests and FinkTasks.
+
+## Site configuration
+
+`build.xml` reads, in order:
+
+1. `ant/build-global.properties` — `version`, `target`, FinkBrowser branding.
+2. `ant/build-local.properties` — **not in git** (listed in `ant/.gitignore`);
+   make it a symlink to one of the site files:
+   `build-Local.properties`, `build-CC-janusgraph.properties`,
+   `build-CC-es.properties`, `build-CC-janusgraph-agent.properties`,
+   `build-IJCLab-{hbase,janusgraph,livy}.properties`.
+3. `ant/target-${target}.properties`.
+
+Site files define tool locations (`java_home`, `ant_home`, `janusgraph_dir`,
+`hadoop_dir`, `hbase_dir`, …), servers (`zookeeper`, `hbase_table`,
+`gremlin_host/port`, `elasticsearch_hostname`), the web server directory
+(`server_dir`), Jetty ports, and the deploy mode (`cp` / `sudo` / `ssh`).
+`target` (in `build-global.properties`) selects `Servers-<target>.jsp` and
+`Graphs-<target>.jsp` for the WAR; `site` labels the WAR and tag routing.
+
+## Build
+
+From a fresh clone (`run/` is Ant's basedir and `lib/` is referenced before
+`init` creates it, so both must exist):
+
+```bash
+cd Lomikel
+mkdir -p run lib
+cd ant
+ln -s build-Local.properties build-local.properties   # or your site file
+export JAVA_HOME=/opt/jdk-17
+export PATH=$JAVA_HOME/bin:/opt/ant/bin:$PATH
+ant exe        # compile Java + Groovy and build all JARs in ../lib
+ant war        # additionally build ../lib/FinkBrowser.war
+```
+
+Always run `ant` from `ant/`; all paths in `build.xml` are relative to `../run`.
+
+Main targets (`ant -p` lists all):
+
+| Target | Result |
+|---|---|
+| `compile` (default) | Java sources → `build/` (generates `Utils/Info.java` from `Info.pre`) |
+| `compile-groovy-0`, `compile-groovy` | Groovy sources → `build/` |
+| `jar` | `lib/Lomikel-<version>.jar` |
+| `data` | `lib/Lomikel-data-<version>.jar` |
+| `exe` | All JARs: `Lomikel-{ext,HBase,Hadoop,Janus}-<version>.jar` plus the `*.exe.jar` launchers |
+| `war` | `lib/FinkBrowser.war` (depends on `exe`) |
+| `deploy` / `deploy-prod` | Copy the WAR to `server_dir` as `<user>-FinkBrowser.war` / `FinkBrowser.war` |
+| `dist` | Copy JARs (and jython) to `dist/` |
+| `doc` | JavaDoc, GroovyDoc, source HTML, diagrams (needs the doc tools in the site file) |
+| `clean` | **Deletes everything** in `build/`, `lib/`, `doc/`, `dist/` and `run/` |
+
+The `*.exe.jar` files are manifest-only launchers (`Main-Class` + `Class-Path`);
+keep them in the same directory as the JARs they reference (`Lomikel-<version>.jar`,
+`Lomikel-ext-…`, `Lomikel-data-…`, and the flavour JAR).
+
+The current version is set by `version` in `ant/build-global.properties`.
+
+## Run
+
+`source setup.sh` (from `ant/`) exports the environment and defines aliases:
+
+```bash
+cd ant
+source setup.sh
+lomikel_pure  -h                  # java -jar ../lib/Lomikel-<version>.exe.jar
+lomikel_janus                     # JanusGraph-enabled LUC shell
+lomikel_hbase / lomikel_hadoop / lomikel_all / lomikel_dl4j
+gremlin_console_CC / gremlin_console_IJCLab   # Gremlin console with Lomikel init
+```
+
+LUC (`com.Lomikel.Apps.LUC`) options:
+
+```
+-b,--batch            run in a batch
+-s,--source <file>    source script (groovy or python; init.<language> is also sourced)
+-o,--args <a=v,...>   arguments set before the script runs
+-a,--api <language>   groovy | python (default from the source extension, else groovy)
+-g,--gui  -q,--quiet  -h,--help
+```
+
+Batch job example (as used by the cron scripts):
+
+```bash
+java -jar ../lib/Lomikel-Janus-${version}.exe.jar -b \
+     -s ../src/work/CC/importTags.groovy -o "cls='rubin.tag_xxx',delay=1"
+```
+
+Web applications:
+
+```bash
+ant start-FinkBrowser        # Jetty on jetty_port, serves ../lib/FinkBrowser.war
+                             # → http://localhost:<jetty_port>/FinkBrowser/index.jsp
+ant start-AlertsView         # builds the WAR, then → /FinkBrowser/AlertsView/index.html
+ant start-LightCurveView     # python http.server on :8001 (static, no WAR)
+ant start-ClassificationView # python http.server on :8002 (static, no WAR)
+ant start-server             # Groovy gateway server (Lomikel-server exe JAR)
+ant start-py4j               # Py4J gateway server (Lomikel-py4j exe JAR)
+```
+
+A quick AlertsView check without a full build: copy `src/webservice/AlertsView`
+and `src/sh/cron/CC/LSSTTags.lst` into a scratch directory, add a `json-*.jar`
+to its `WEB-INF/lib`, and run
+`java -jar extlib/jetty-runner-*.jar --path /FinkBrowser --port <p> <dir>`.
+SS features need Elasticsearch through the JSPs (WAR mode) and are disabled in
+static/standalone mode.
+
+JanusGraph / Elasticsearch service targets (`janus-start`, `janus-start-cors`,
+`janus-stop`, `janus-restart`, `janus-patch`, `janus-init`, `es-*`, `import-*`)
+act on real servers configured in the site file — do not run them unless that
+is the explicit task.
+
+## Tests
+
+There is no CI; run the relevant suites locally before committing.
+
+```bash
+# Standalone web apps (node:test)
+(cd src/webservice/AlertsView         && node --test tests/*.test.cjs)
+(cd src/webservice/ClassificationView && node --test tests/*.test.cjs)
+(cd src/webservice/LightCurveView     && node --test tests/*.test.cjs)
+
+# JS FinkTasks helpers (use the globs; `node --test tests/` does not work here)
+(cd src/js/FinkTasks && node --test tests/*.test.js tests/*.test.cjs)
+
+# Graph Browser / webservice JS checks: plain scripts, exit code 0 = pass
+for f in src/test/js/*.js; do node "$f" || echo "FAIL $f"; done
+
+# Python FinkTasks (test_mcp_server needs the optional `mcp` extra)
+(cd src/python/FinkTasks && PYTHONPATH=src python3 -m unittest discover -s tests)
+
+# Repository/WAR/cron Python checks (WAR tests need lib/FinkBrowser.war)
+(cd src/test/python && python3 -m unittest discover -s .)
+```
+
+Java tests in `src/test/java` are plain `main()` programs (no JUnit). After
+`ant exe`:
+
+```bash
+CP="lib/*:extlib/*:extlib/import/*:/opt/janusgraph-1/lib/*"
+T=$(mktemp -d)
+javac -proc:none -d "$T" -cp "$CP" src/test/java/com/Lomikel/Utils/CodingTest.java
+java -cp "$T:$CP" com.Lomikel.Utils.CodingTest      # exit code 0 = pass
+```
+
+Some take a case name as argument (e.g. `IntervalTest emptyEndpoints`); read
+`main()` first. `*OfflineTest` classes need no servers; `*Regression*`/HBase/
+Janus/ES tests may need live services.
+`src/test/run_cc_fill_record_boundary_test.sh` is a self-contained Groovy test
+(uses Maven and a JanusGraph lib path set in the script).
+
+Some `src/test/python` tests may already fail on `master` (e.g. cron-script
+expectations tied to the CC host layout). Compare against an unmodified
+`origin/master` checkout and report baseline failures separately from regressions.
+
+## Conventions
+
+- Work in a fresh worktree/branch from `origin/master`; personal checkouts may be stale.
+- Keep changes minimal and preserve existing behaviour, labels and URL semantics
+  unless the change is intentional; when behaviour changes, update the tests and say so.
+- AlertsView, LightCurveView and ClassificationView must also work as static
+  pages outside the WAR; do not add JSP/WAR-only dependencies to them without need.
+- Do not use the obsolete `StructureCreator` in Januser work.
+- Logging is Log4j2 (`src/java/log4j2.xml`) with SLF4J bridged; the bundled
+  ZooKeeper is HBase-shaded (`org.apache.hadoop.hbase.shaded.org.apache.zookeeper`).
+- Never commit credentials; Elasticsearch/JanusGraph writes require authentication
+  and must not be exposed through browser code.
+- If a WAR-only UI failure appears, first suspect stale deployed assets and redeploy
+  a freshly built WAR.
+- Commit as `Julius Hrivnac <40384767+hrivnac@users.noreply.github.com>`;
+  PRs against `hrivnac/Lomikel` with Problem / Change / Verification sections.
