@@ -1,4 +1,9 @@
-"""Offline subprocess checks for IJCLab's cron entry point."""
+"""Offline subprocess checks for IJCLab's cron entry point.
+
+fillOCol.sh hard-codes /tmp for its lock and log; the tests run a copy with
+/tmp redirected into a temporary directory, so they never touch the real
+cron lock or logs.
+"""
 import os
 from pathlib import Path
 import subprocess
@@ -18,10 +23,11 @@ class FillOColShellTest(unittest.TestCase):
         ant.mkdir(parents=True)
         (ant / "setup.sh").write_text('version=test\n')
         (self.root / "bin").mkdir()
-        self.logdir = self.root / "logs"
+        self.logdir = self.root / "tmp"
         self.logdir.mkdir()
-        self.lock = self.root / ".cache/Lomikel/cron/fillOCol.lock"
-        self.script = SOURCE
+        self.lock = self.logdir / "fillOCol.lock"
+        self.script = self.root / "fillOCol.sh"
+        self.script.write_text(SOURCE.read_text().replace("/tmp/", f"{self.logdir}/"))
         self.env = dict(os.environ, HOME=str(self.root),
                         TMPDIR=str(self.logdir),
                         PATH=f"{self.root}/bin:{os.environ['PATH']}")
@@ -41,10 +47,9 @@ class FillOColShellTest(unittest.TestCase):
     def test_java_failure_exits_nonzero_and_logs_both_streams(self):
         self.fake_java('printf "stdout-marker\\n"\nprintf "stderr-marker\\n" >&2\nexit 23\n')
         result = self.invoke()
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 23, result.stdout + result.stderr)
         self.assertIn('stdout-marker', self.logs())
         self.assertIn('stderr-marker', self.logs())
-        self.assertTrue(self.lock.exists(), 'flock file remains after failure')
 
     def test_concurrent_invocation_does_not_start_java_twice(self):
         marker = self.root / 'entered'
@@ -59,13 +64,17 @@ class FillOColShellTest(unittest.TestCase):
                     break
                 time.sleep(0.02)
             self.assertTrue(marker.exists(), 'first invocation never reached Java')
+            self.assertTrue(self.lock.exists(), 'running invocation holds no lock')
             second = self.invoke()
-            self.assertNotEqual(second.returncode, 0)
+            # The lock-file guard exits quietly (status 0) without Java.
+            self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+            self.assertIn('Already filling OCol', second.stdout)
             self.assertEqual(marker.read_text().splitlines(), ['started'])
         finally:
             release.touch()
             first.communicate(timeout=5)
         self.assertEqual(first.returncode, 0)
+        self.assertFalse(self.lock.exists(), 'lock removed after a successful run')
         self.assertEqual(self.invoke().returncode, 0, 'lock must be reusable after exit')
         self.assertEqual(marker.read_text().splitlines(), ['started', 'started'])
 

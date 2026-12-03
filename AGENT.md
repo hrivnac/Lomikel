@@ -238,15 +238,12 @@ Janus/ES tests may need live services.
 `src/test/run_cc_fill_record_boundary_test.sh` is a self-contained Groovy test
 (uses Maven and a JanusGraph lib path set in the script).
 
-Known baseline failures in `src/test/python` on every machine (the tests are
-out of date with the cron scripts, not tied to a host): `test_cc_graph_cron`
-(expects the removed `src/sh/cron/CC/processTags.sh` and an older
-`importTags.sh`), `test_ijclab_fillocol_shell` (expects the lock under
-`~/.cache/Lomikel/cron/` and logs under `$TMPDIR`, while `fillOCol.sh` uses
-`/tmp`), and
-`test_lsst_tags_single_source` (expects a `/home/almalinux/...` path, while the
-scripts use `~/Lomikel`). Compare against an unmodified `origin/master`
-checkout and report baseline failures separately from regressions.
+The cron-script tests (`test_cc_graph_cron`, `test_ijclab_fillocol_shell`)
+run copies of `src/sh/cron/*` with `/tmp` redirected into a temporary directory
+and `java` stubbed, so they never touch real cron locks or logs; keep new cron
+tests that way. When a cron script changes, update its test in the same change.
+If a test fails on an unmodified `origin/master` checkout, report it as a
+baseline failure, separately from regressions.
 
 ## Production sites (CC and IJCLab)
 
