@@ -74,21 +74,6 @@
     <pathelement path="../extlib/asm-util-9.7.jar"/>
     </path>
 
-  <!-- unused: never referenced
-  <property name="classpath.build.content"       refid="classpath.build"/>
-  <property name="classpath.run.content"         refid="classpath.run"/>
-  -->
-
-  <!-- unused: no <groovy> task in this file
-  <taskdef name="groovy"
-           classname="org.codehaus.groovy.ant.Groovy"> 
-    <classpath>
-      <fileset file="${groovy_jar}"/>
-      <fileset file="${groovy_ant_jar}"/>
-      </classpath>
-    </taskdef>
-  -->
-
   <taskdef name="groovyc"
            classname="org.codehaus.groovy.ant.Groovyc">
     <classpath>
@@ -155,21 +140,7 @@
 			<fileset file="${parquetavro_jar}"/>
       </copy>
     </target>
-    
-  <!-- unused: no target depends on it and classes.hbase is never read
-  <target name="classpath.hbase"
-          description="Prepare HBase Classpath">   
-    <exec executable="../src/sh/hbaseclasspath.sh"
-          outputproperty="classpath.hbase">
-      <arg value="classpath"/>
-      </exec>
-    <script language="javascript">
-      var before = project.getProperty("classpath.hbase");
-      project.setProperty("classes.hbase", before.replaceAll(":", " "));
-      </script>
-    </target>
-  -->
-    
+        
   <target name="classpath.hadoop"
           description="Prepare Hadoop Classpath">   
     <exec executable="../src/sh/hadoopclasspath.sh"
@@ -177,7 +148,6 @@
       <env key="hadoop_dir" value="${hadoop_dir}"/>
       <arg value="classpath"/>
       </exec>
-    <!--script language="javascript"--><!-- JDK 17 has no built-in JavaScript engine, use bundled Nashorn as in "info" -->
     <script language="javascript" manager="javax" classpathref="javax.classpath">
       var before = project.getProperty("classpath.hadoop");
       project.setProperty("classes.hadoop", before.replaceAll(":", ","));
@@ -263,15 +233,6 @@
   <target name="jar"
           depends="compile-groovy-0,compile,compile-groovy"
           description="Create JAR">
-    <!-- unused: classpath.libs is never referenced
-    <path id="libs">
-      <fileset dir="../extlib">
-        <include name="*.jar"/>
-        <exclude name="*.exe.jar"/>
-        </fileset>
-      </path>
-    <property name="classpath.libs" refid="libs"/>
-    -->
     <jar jarfile="../lib/Lomikel-${version}.jar" index="no">
       <fileset dir="../src/java"   includes="log4j2.xml"/>
       <fileset dir="../src/java"   includes="com/Lomikel/**/*.properties"/>
@@ -350,7 +311,6 @@
       <zipfileset includes="**/*" src="${janusgraph_dir}/lib/log4j-slf4j-impl-2.20.0.jar"/>
       <zipfileset includes="**/*" src="${janusgraph_dir}/lib/httpasyncclient-4.1.5.jar"/>
       <zipfileset includes="**/*" src="${janusgraph_dir}/lib/httpclient-4.5.14.jar"/>
-      <!--zipfileset includes="**/*" src="${janusgraph_dir}/lib/httpclient-4.5.14.jar"/--><!-- duplicate -->
       <zipfileset includes="**/*" src="${janusgraph_dir}/lib/httpcore-4.4.16.jar"/>
       <zipfileset includes="**/*" src="${janusgraph_dir}/lib/httpcore-nio-4.4.16.jar"/>
       <manifest>
@@ -477,100 +437,13 @@
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/common/hadoop-common-3.2.1-tests.jar"/>
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/common/hadoop-nfs-3.2.1.jar"/>
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/common/hadoop-kms-3.2.1.jar"/>
-      <!-- hdfs/lib copies of jars already taken from common/lib (identical files, would only add duplicate entries) -->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/netty-3.10.5.Final.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-logging-1.1.3.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jackson-databind-2.9.8.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/re2j-1.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/curator-client-2.13.0.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jackson-core-asl-1.9.13.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-io-2.5.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/failureaccess-1.0.jar"/-->
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/okio-1.6.0.jar"/>
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/gson-2.2.4.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jackson-xc-1.9.13.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/curator-framework-2.13.0.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-compress-1.18.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/token-provider-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jersey-servlet-1.19.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jetty-webapp-9.3.24.v20180605.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jsr305-3.0.0.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/error_prone_annotations-2.2.0.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jaxb-api-2.2.11.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jetty-io-9.3.24.v20180605.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/accessors-smart-1.2.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jersey-core-1.19.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/j2objc-annotations-1.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/listenablefuture-9999.0-empty-to-avoid-conflict-with-guava.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/protobuf-java-2.5.0.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/stax2-api-3.1.4.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jackson-core-2.9.8.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/json-smart-2.3.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-codec-1.11.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/audience-annotations-0.5.0.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/checker-qual-2.5.2.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-lang3-3.7.jar"/-->
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-daemon-1.0.13.jar"/>
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/curator-recipes-2.13.0.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-configuration2-2.1.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/hadoop-auth-3.2.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jetty-util-9.3.24.v20180605.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jsr311-api-1.1.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jaxb-impl-2.2.3-1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jetty-server-9.3.24.v20180605.jar"/-->
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jetty-util-ajax-9.3.24.v20180605.jar"/>
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/dnsjava-2.1.7.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerby-config-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/httpclient-4.5.6.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-collections-3.2.2.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/paranamer-2.3.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/httpcore-4.4.10.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jackson-mapper-asl-1.9.13.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jettison-1.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-math3-3.1.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/htrace-core4-4.1.0-incubating.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/avro-1.7.7.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jcip-annotations-1.0-1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerb-util-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerby-pkix-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jackson-jaxrs-1.9.13.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jetty-security-9.3.24.v20180605.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jersey-server-1.19.jar"/-->
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/json-simple-1.1.1.jar"/>
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/asm-5.0.4.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/nimbus-jose-jwt-4.41.1.jar"/-->
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/okhttp-2.7.5.jar"/>
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-text-1.4.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerb-client-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerb-identity-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jetty-servlet-9.3.24.v20180605.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jackson-annotations-2.9.8.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerb-core-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/woodstox-core-5.0.3.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerb-crypto-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/animal-sniffer-annotations-1.17.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/hadoop-annotations-3.2.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerb-common-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jsch-0.1.54.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerb-admin-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jetty-http-9.3.24.v20180605.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/log4j-1.2.17.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerby-asn1-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/javax.servlet-api-3.1.0.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/guava-27.0-jre.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jersey-json-1.19.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/zookeeper-3.4.13.jar"/-->
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/netty-all-4.0.52.Final.jar"/>
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/leveldbjni-all-1.8.jar"/>
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerb-simplekdc-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/jetty-xml-9.3.24.v20180605.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-cli-1.2.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerb-server-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/snappy-java-1.0.5.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-beanutils-1.9.3.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/commons-net-3.6.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerby-xdr-1.0.1.jar"/-->
-      <!--zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/lib/kerby-util-1.0.1.jar"/-->
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/hadoop-hdfs-client-3.2.1-tests.jar"/>
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/hadoop-hdfs-rbf-3.2.1.jar"/>
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/hdfs/hadoop-hdfs-rbf-3.2.1-tests.jar"/>
@@ -594,46 +467,6 @@
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/mapreduce/hadoop-mapreduce-examples-3.2.1.jar"/>
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/mapreduce/hadoop-mapreduce-client-jobclient-3.2.1-tests.jar"/>
       <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/mapreduce/hadoop-mapreduce-client-hs-plugins-3.2.1.jar"/>
-      <!--ipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/jackson-module-jaxb-annotations-2.9.8.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/guice-4.0.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/mssql-jdbc-6.2.1.jre7.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/metrics-core-3.2.4.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/ehcache-3.3.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/fst-2.50.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/geronimo-jcache_1.0_spec-1.0-alpha-1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/jersey-guice-1.19.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/javax.inject-1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/objenesis-1.0.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/bcprov-jdk15on-1.60.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/guice-servlet-4.0.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/swagger-annotations-1.5.4.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/jersey-client-1.19.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/jackson-jaxrs-json-provider-2.9.8.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/json-io-2.5.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/bcpkix-jdk15on-1.60.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/HikariCP-java7-2.4.12.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/snakeyaml-1.16.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/java-util-1.9.0.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/jackson-jaxrs-base-2.9.8.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/lib/aopalliance-1.0.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-server-applicationhistoryservice-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-registry-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-api-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-server-common-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-services-api-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-applications-distributedshell-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-server-web-proxy-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-server-tests-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-server-resourcemanager-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-client-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-server-router-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-services-core-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-applications-unmanaged-am-launcher-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-common-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-server-timeline-pluginstorage-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-server-sharedcachemanager-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-submarine-3.2.1.jar"/>
-      <zipfileset includes="**/*" src="${hadoop_dir}/share/hadoop/yarn/hadoop-yarn-server-nodemanager-3.2.1.jar"/-->
       <manifest>
         <attribute name="Created-By" value="${user.name}"/>
         <attribute name="AppName"    value="Hadoop4Lomikel"/>
@@ -652,7 +485,6 @@
       <zipfileset includes="**/*" src="${janusgraph_dir}/lib/commons-lang-2.6.jar"/>
       <zipfileset includes="**/*" src="${janusgraph_dir}/lib/commons-lang3-3.12.0.jar"/>
       <zipfileset includes="**/*" src="${janusgraph_dir}/lib/commons-logging-1.2.jar"/>
-      <!--zipfileset includes="**/*" src="${janusgraph_dir}/lib/commons-logging-1.2.jar"/--><!-- duplicate -->
       <zipfileset includes="**/*" src="${janusgraph_dir}/lib/commons-text-1.10.0.jar"/>
       <zipfileset includes="**/*" src="${janusgraph_dir}/lib/elasticsearch-rest-client-8.10.4.jar"/>
       <zipfileset includes="**/*" src="${janusgraph_dir}/lib/exp4j-0.4.8.jar"/>
@@ -753,7 +585,6 @@
     <jar jarfile="../lib/Lomikel-Janus-${version}.exe.jar" index="no">
       <manifest>
         <attribute name="Created-By" value="${user.name}"/>
-        <!--attribute name="AppName"    value="LomikelwHBase"/-->
         <attribute name="AppName"    value="LomikelwJanus"/>
         <attribute name="AppVersion" value="${version} ${TSTAMP}"/>
         <attribute name="Main-Class" value="com.Lomikel.Apps.LUC"/>
@@ -796,16 +627,6 @@
         <attribute name="Class-Path" value="Lomikel-${version}.jar Lomikel-ext-${version}.jar Lomikel-Janus-${version}.jar"/>
         </manifest>
       </jar> 
-    <!--copy file="${dl4j_jar}" tofile="../lib/dl4j-all.jar"/>
-    <jar jarfile="../lib/Lomikel-dl4j-${version}.exe.jar" index="no">
-      <manifest>
-        <attribute name="Created-By" value="${user.name}"/>
-        <attribute name="AppName"    value="LomikelwDL4J"/>
-        <attribute name="AppVersion" value="${version} ${TSTAMP}"/>
-        <attribute name="Main-Class" value="com.Lomikel.Apps.LUC"/>
-        <attribute name="Class-Path" value="Lomikel-${version}.jar Lomikel-ext-${version}.jar Lomikel-data-${version}.jar dl4j-all.jar"/>
-        </manifest>
-      </jar--> 
     </target>
         
   <!-- WAR ==================================================================-->
@@ -999,10 +820,6 @@
     <replace file="${janusgraph_dir}/conf/gremlin-server/Local.properties"       token="@BACKEND.HBASE.SCHEMA@"           value="${hbase_schema}"/>
     <replace file="${janusgraph_dir}/conf/gremlin-server/Local.properties"       token="@BACKEND.HBASE.PORT@"             value="${hbase_port}"/>
     <replace file="${janusgraph_dir}/conf/gremlin-server/Local.properties"       token="@BACKEND.ROWKEY.NAME@"            value="${rowkey_name}"/>
-    <!-- obsolete: Local.properties has no @EVENTS.*@ tokens and events_table/events_schema are not defined
-    <replace file="${janusgraph_dir}/conf/gremlin-server/Local.properties"       token="@EVENTS.TABLE@"                   value="${events_table}"/>
-    <replace file="${janusgraph_dir}/conf/gremlin-server/Local.properties"       token="@EVENTS.SCHEMA@"                  value="${events_schema}"/>
-    -->
     <replace file="${janusgraph_dir}/conf/gremlin-server/Local.properties"       token="@ELASTICSEARCH.HOSTNAME@"         value="${elasticsearch_hostname}"/>
     <copy file="${janusgraph_dir}/conf/gremlin-server/Local.properties"          tofile="${janusgraph_dir}/conf/gremlin-server/Local-batch.properties" overwrite="true"/>
     <echo file="${janusgraph_dir}/conf/gremlin-server/Local-batch.properties" append="true">storage.batch-loading=true</echo>
@@ -1073,33 +890,13 @@
     <exec executable="../src/sh/stopES.sh"/>
     </target>
     
-<!-- script src/sh/cleanES.sh removed (not needed)
-    <target name="es-clean"
-          description="Clean Elastic Search">
-    <echo>Cleaning Elastic Search</echo>
-    <exec executable="../src/sh/cleanES.sh">
-      <env key="elasticsearch_hostname" value="${elasticsearch_hostname}"/>
-      </exec>
-    </target>
-  -->
-   
     <target name="es-setup"
           description="Setup Elastic Search">
     <!--echo>Stopping Elastic Search</echo-->
     <echo>Setting up Elastic Search</echo>
     <exec executable="../src/sh/setupES.sh"/>
     </target>
-   
-  <!-- Init JanusGraph ======================================================-->
-  
-<!-- script src/sh/initJanus.sh removed (used a non-existent gremlin_console_Local alias)
-   <target name="janus-init"
-          description="Initialize JanusGraph">
-    <echo>Initializing JanusGraph Database</echo>
-    <exec executable="../src/sh/initJanus.sh"/>
-    </target>
-  -->
-    
+       
   <!-- Extract Schema =======================================================-->
 
   <target name="extract-schema"
@@ -1306,11 +1103,6 @@
     <echo>Starting Groovy Gateway Server</echo>
     <java jar="../lib/Lomikel-server-${version}.exe.jar"
           fork="true">
-      <!-- ignored with jar=, the exe JAR manifest Class-Path is used
-      <classpath>
-        <path refid="classpath.janusgraph"/>
-        </classpath>
-      -->
       </java>
     </target>
     
@@ -1321,11 +1113,6 @@
     <echo>Starting Py4J Gateway Server</echo>
     <java jar="../lib/Lomikel-py4j-${version}.exe.jar"
           fork="true">
-      <!-- ignored with jar=, the exe JAR manifest Class-Path is used
-      <classpath>
-        <path refid="classpath.janusgraph"/>
-        </classpath>
-      -->
       </java>
     </target>
 
@@ -1334,7 +1121,6 @@
   <target name="check-sockets"
           description="Check Sockets">
     <echo>Check Sockets</echo>
-    <!--java classname="net.hep.atlas.Database.Atlascope.Sockets.SocketTest"--><!-- Atlascope class, not in Lomikel -->
     <java classname="com.Lomikel.Sockets.SocketTest"
           fork="true">
       <classpath>
@@ -1429,10 +1215,9 @@
       <group title="Fink Clusteriser"   packages="com.astrolabsoftware.FinkBrowser.HBaser.Clusteriser*"/>
       <group title="Fink Januser"       packages="com.astrolabsoftware.FinkBrowser.Januser*"/>
       <group title="Fink Portal Client" packages="com.astrolabsoftware.FinkBrowser.FinkPortalClient*"/>
-      <!--group title="Fink LightCurves"   packages="com.astrolabsoftware.FinkBrowser.LightCurces*"/--><!-- no such package -->
+      <group title="Fink LightCurves"   packages="com.astrolabsoftware.FinkBrowser.LightCurves*"/>
       <group title="Fink WebService"    packages="com.astrolabsoftware.FinkBrowser.WebService*"/>
       <group title="LehmanUtils"        packages="de.lehmannet.om.util*"/>
-      <!-- versions as bundled with JanusGraph 1.0.0 / Groovy 4.0.9; BeanShell is no longer used -->
       <link href="https://docs.oracle.com/en/java/javase/17/docs/api/"/>
       <link href="https://docs.groovy-lang.org/4.0.9/html/gapi/"/>
       <link href="https://logging.apache.org/log4j/2.x/javadoc/log4j-api/"/>
@@ -1469,7 +1254,6 @@
              footer="Written by: &lt;a href='http://cern.ch/hrivnac'&gt;J.Hrivnac&lt;/a&gt;&lt;br/&gt;&lt;a href='https://cern.ch/hrivnac/Activities/Packages/Lomikel'&gt;Documentation&lt;/a&gt; built ${TODAY} on ${os.name} by ${user.name}"
              overview="../src/groovy/com/Lomikel/overview.html"
              private="true">
-      <!-- groovydoc only links packages listed in "packages"; versions as bundled with JanusGraph 1.0.0 / Groovy 4.0.9 -->
       <link packages="java.,javax." href="https://docs.oracle.com/en/java/javase/17/docs/api/java.base/"/>
       <link packages="groovy.,org.codehaus.groovy.,org.apache.groovy." href="https://docs.groovy-lang.org/4.0.9/html/gapi/"/>
       <link packages="org.apache.logging.log4j." href="https://logging.apache.org/log4j/2.x/javadoc/log4j-api/"/>
@@ -1509,10 +1293,6 @@
       <arg value="-Dfile=../lib/Lomikel-${version}.jar"/>
       <arg value="-DpomFile=pomCore.xml"/>
       </exec>
-    <!-- mvn without goal fails ("No goals have been specified")
-    <exec executable="/usr/bin/mvn">
-      </exec>
-    -->
     </target>
 
   <!-- JDepend ==============================================================-->
