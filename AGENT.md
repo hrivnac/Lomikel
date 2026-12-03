@@ -122,7 +122,7 @@ Main targets (`ant -p` lists all):
 | `deploy` / `deploy-prod` | Copy the WAR to `server_dir` as `<user>-FinkBrowser.war` / `FinkBrowser.war` |
 | `dist` | Copy JARs (and jython) to `dist/` |
 | `doc` | JavaDoc, GroovyDoc, source HTML, diagrams (needs the doc tools in the site file) |
-| `clean` | **Deletes everything** in `build/`, `lib/`, `doc/`, `dist/` and `run/` |
+| `clean` | **Deletes everything** in `build/`, `lib/`, `doc/`, `dist/` and `run/`; recreate `run/` and `lib/` (`mkdir -p ../run ../lib`) before the next `ant` |
 
 The `*.exe.jar` files are manifest-only launchers (`Main-Class` + `Class-Path`);
 keep them in the same directory as the JARs they reference (`Lomikel-<version>.jar`,
@@ -132,7 +132,10 @@ The current version is set by `version` in `ant/build-global.properties`.
 
 ## Run
 
-`source setup.sh` (from `ant/`) exports the environment and defines aliases:
+`source setup.sh` (from `ant/`) reads `build-global.properties` and your
+`build-local.properties`, exports the environment and defines aliases. Use
+`shopt -s expand_aliases` first in a non-interactive shell. Note that the
+`java_home`/`ant_home` from your properties file are put first on `PATH`.
 
 ```bash
 cd ant
@@ -140,8 +143,11 @@ source setup.sh
 lomikel_pure  -h                  # java -jar ../lib/Lomikel-<version>.exe.jar
 lomikel_janus                     # JanusGraph-enabled LUC shell
 lomikel_hbase / lomikel_hadoop / lomikel_all
-gremlin_console_CC / gremlin_console_IJCLab   # Gremlin console with Lomikel init
+lomikel                           # LUC with ${janusgraph_dir}/lib/* on CLASSPATH
 ```
+
+The `gremlin_*_CC` / `gremlin_*_IJCLab` aliases defined there are
+site-specific; see [Production sites](#production-sites-cc-and-ijclab).
 
 LUC (`com.Lomikel.Apps.LUC`) options:
 
@@ -153,12 +159,16 @@ LUC (`com.Lomikel.Apps.LUC`) options:
 -g,--gui  -q,--quiet  -h,--help
 ```
 
-Batch job example (as used by the cron scripts):
+Batch example that needs no servers (run from `ant/` after `ant exe`):
 
 ```bash
-java -jar ../lib/Lomikel-Janus-${version}.exe.jar -b \
-     -s ../src/work/CC/importTags.groovy -o "cls='rubin.tag_xxx',delay=1"
+printf 'println("hello " + (1 + 1))\n' > /tmp/hello.groovy
+java -jar ../lib/Lomikel-${version}.exe.jar -b -s /tmp/hello.groovy   # prints "hello 2"
 ```
+
+Scripts that access HBase, JanusGraph or Elasticsearch additionally need those
+services reachable with the hosts/ports in your properties file, and the
+matching exe JAR flavour (`-HBase`, `-Janus`, `-Hadoop`, `-All`).
 
 Web applications:
 
@@ -173,7 +183,9 @@ ant start-py4j               # Py4J gateway server (Lomikel-py4j exe JAR)
 ```
 
 A quick AlertsView check without a full build: copy `src/webservice/AlertsView`
-and `src/sh/cron/CC/LSSTTags.lst` into a scratch directory, add a `json-*.jar`
+and `src/sh/cron/CC/LSSTTags.lst` (the single canonical list of LSST tag
+tables, which AlertsView fetches as `LSSTTags.lst`; the WAR build packs it the
+same way) into a scratch directory, add a `json-*.jar`
 to its `WEB-INF/lib`, and run
 `java -jar extlib/jetty-runner-*.jar --path /FinkBrowser --port <p> <dir>`.
 SS features need Elasticsearch through the JSPs (WAR mode) and are disabled in
@@ -200,7 +212,10 @@ There is no CI; run the relevant suites locally before committing.
 # Graph Browser / webservice JS checks: plain scripts, exit code 0 = pass
 for f in src/test/js/*.js; do node "$f" || echo "FAIL $f"; done
 
-# Python FinkTasks (test_mcp_server needs the optional `mcp` extra)
+# Python FinkTasks: needs matplotlib (light-curve tests), the optional `mcp`
+# extra and pytest (test_mcp_server); install them into a virtual environment
+python3 -m venv /tmp/lomikel-venv && . /tmp/lomikel-venv/bin/activate
+python3 -m pip install -e 'src/python/FinkTasks[mcp]' pytest
 (cd src/python/FinkTasks && PYTHONPATH=src python3 -m unittest discover -s tests)
 
 # Repository/WAR/cron Python checks (WAR tests need lib/FinkBrowser.war)
@@ -211,7 +226,7 @@ Java tests in `src/test/java` are plain `main()` programs (no JUnit). After
 `ant exe`:
 
 ```bash
-CP="lib/*:extlib/*:extlib/import/*:/opt/janusgraph-1/lib/*"
+CP="lib/*:extlib/*:extlib/import/*:<janusgraph_dir>/lib/*"
 T=$(mktemp -d)
 javac -proc:none -d "$T" -cp "$CP" src/test/java/com/Lomikel/Utils/CodingTest.java
 java -cp "$T:$CP" com.Lomikel.Utils.CodingTest      # exit code 0 = pass
@@ -223,9 +238,31 @@ Janus/ES tests may need live services.
 `src/test/run_cc_fill_record_boundary_test.sh` is a self-contained Groovy test
 (uses Maven and a JanusGraph lib path set in the script).
 
-Some `src/test/python` tests may already fail on `master` (e.g. cron-script
-expectations tied to the CC host layout). Compare against an unmodified
-`origin/master` checkout and report baseline failures separately from regressions.
+Known baseline failures in `src/test/python` on every machine (the tests are
+out of date with the cron scripts, not tied to a host): `test_cc_graph_cron`
+(expects the removed `src/sh/cron/CC/processTags.sh` and an older
+`importTags.sh`), `test_ijclab_fillocol_shell` (expects the lock under
+`~/.cache/Lomikel/cron/` and logs under `$TMPDIR`, while `fillOCol.sh` uses
+`/tmp`), and
+`test_lsst_tags_single_source` (expects a `/home/almalinux/...` path, while the
+scripts use `~/Lomikel`). Compare against an unmodified `origin/master`
+checkout and report baseline failures separately from regressions.
+
+## Production sites (CC and IJCLab)
+
+The Fink production deployments are examples of site configurations, not
+requirements for a local user:
+
+- `ant/build-CC-*.properties`, `ant/build-IJCLab-*.properties` and
+  `ant/target-{CC,IJCLab}.properties` configure those sites' servers.
+- `src/sh/cron/{CC,IJCLab}/` are the sites' cron jobs, running
+  `src/work/{CC,IJCLab}/*.groovy` against their HBase, JanusGraph,
+  Elasticsearch and HDFS, e.g.
+  `java -jar ../lib/Lomikel-Janus-${version}.exe.jar -b -s ../src/work/CC/importTags.groovy -o "cls='rubin.tag_xxx',delay=1"`.
+- The `gremlin_console_{CC,IJCLab}` aliases need `CCRW.properties` /
+  `IJCLabRW.properties` in `${janusgraph_dir}/conf/gremlin-server/`, and
+  `gremlin_{CC,IJCLab}` use `src/gremlin/start_{CC,IJCLab}.gremlin`; adapt
+  them for your own JanusGraph.
 
 ## Conventions
 
