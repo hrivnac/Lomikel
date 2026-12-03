@@ -30,20 +30,30 @@ Repository: https://github.com/hrivnac/Lomikel
 
 Generated, git-ignored directories: `build/`, `lib/`, `run/`, `doc/`, `dist/`, `bin/`.
 
-## Prerequisites
+## Local packages and prerequisites
 
-- **JDK 17** (sources compiled with `source/target=17`). Newer JDKs are not the
-  tested build JDK; set `JAVA_HOME` to a JDK 17.
-- **Apache Ant** (`/opt/ant` on the local site).
-- **JanusGraph 1.x** distribution (`janusgraph_dir`): its `lib/*.jar` are on the
-  build classpath and several JARs (Groovy, jline, …) are repacked from it.
-- **Groovy 4.0.9** (`groovy_dir`, matching the Groovy in JanusGraph).
-- External JARs listed in the site properties (commons-cli, javax.mail,
-  cds-healpix, org.json, parquet, jython, scala-library, commons-math3).
-  `ant init` copies them into `extlib/import/`; on sites without the original
-  installations, point the properties at `extlib/import/` (as `build-CC-*.properties` does).
-- Hadoop and HBase installations only for the HBase/Hadoop parts and the run classpath.
-- Node.js ≥ 18 and Python ≥ 3.10 for the JS/Python tests and FinkTasks.
+Install these packages locally and point the corresponding properties in **your own**
+`ant/build-<your-site>.properties` at their installation directories or JARs.
+Paths in the checked-in site files are examples, not portable defaults.
+
+| Package | Property / files | Why |
+|---|---|---|
+| JDK 17 | `java_home` (and `JAVA_HOME` for the first Ant invocation) | Java sources use `source/target=17`; newer JDKs are not the tested build JDK. |
+| Apache Ant | `ant_home` (put its `bin` on `PATH` initially) | Runs `ant/build.xml`. |
+| JanusGraph 1.x | `janusgraph_dir`, including `lib/*.jar` | Build classpath and repacked JanusGraph/Groovy dependencies. |
+| Groovy 4.0.9 | `groovy_dir`, `groovy_version`, `groovy_sql_jar`, `groovy_ant_jar` | Groovy compiler/docs and runtime JARs; match the Groovy version in JanusGraph (`groovy_jar`, `groovysh_jar`, `groovyconsole_jar`). |
+| Hadoop distribution | `hadoop_dir` | Hadoop run classpath and Hadoop-capable targets; configure even if building only the core JAR. |
+| HBase 2.5.8-hadoop3 | `hbase_dir` | `ant exe` repacks version-specific shaded/client JARs; also used by the run classpath. |
+| Other Java libraries | `cli_jar`, `javaxmail_jar`, `healpix_jar`, `orgjson_jar`, `parquethadoop_jar`, `parquetavro_jar`, `jython_jar`, `scala_jar`, `math3_jar` | `ant init` copies these into `extlib/import/` and `ant exe` repacks them. The repository already contains these JARs in `extlib/import/`; your properties may point there, or to your local installations. |
+
+`joinery_jar`, `py4j_jar` and `jetty_runner` point at bundled files in
+`extlib/` in the supplied examples. Optional tooling: a Jetty runner is used
+for local WAR serving; Tomcat/another web server only for deployment; Graphviz,
+JavaDoc/GroovyDoc tools and SpotBugs for documentation/analysis targets. Node.js
+≥ 18 and Python ≥ 3.10 are needed for the corresponding JS/Python tests and
+FinkTasks; Python FinkTasks also needs the dependencies in its `pyproject.toml`.
+Running live HBase, JanusGraph or Elasticsearch services is **not** required
+just to compile, but is required for integration jobs that connect to them.
 
 ## Site configuration
 
@@ -51,11 +61,19 @@ Generated, git-ignored directories: `build/`, `lib/`, `run/`, `doc/`, `dist/`, `
 
 1. `ant/build-global.properties` — `version`, `target`, FinkBrowser branding.
 2. `ant/build-local.properties` — **not in git** (listed in `ant/.gitignore`);
-   make it a symlink to one of the site files:
-   `build-Local.properties`, `build-CC-janusgraph.properties`,
-   `build-CC-es.properties`, `build-CC-janusgraph-agent.properties`,
-   `build-IJCLab-{hbase,janusgraph,livy}.properties`.
+   each user writes their own `ant/build-<your-site>.properties` and symlinks
+   `build-local.properties` to it. The checked-in `build-Local.properties`,
+   `build-CC-*.properties` and `build-IJCLab-*.properties` illustrate real site
+   configurations; they are examples to adapt, not universal configurations.
+   Keep private configuration and credentials out of Git.
 3. `ant/target-${target}.properties`.
+
+For example, from `ant/`, create and edit your own file, then run
+`ln -s build-my-machine.properties build-local.properties`. Set every package
+location listed above to paths that exist on **your** system. For the nine
+`*_jar` entries under `extlib/import/`, relative paths from `ant/` such as
+`../extlib/import/commons-cli-1.2.jar` also work; don't assume that a path
+under `/opt` in the Local example exists on your machine.
 
 Site files define tool locations (`java_home`, `ant_home`, `janusgraph_dir`,
 `hadoop_dir`, `hbase_dir`, …), servers (`zookeeper`, `hbase_table`,
@@ -73,12 +91,21 @@ From a fresh clone (`run/` is Ant's basedir and `lib/` is referenced before
 cd Lomikel
 mkdir -p run lib
 cd ant
-ln -s build-Local.properties build-local.properties   # or your site file
-export JAVA_HOME=/opt/jdk-17
-export PATH=$JAVA_HOME/bin:/opt/ant/bin:$PATH
+# Start from the Local example, then edit every path/site setting for this machine.
+cp build-Local.properties build-my-machine.properties
+# Keep the new file private; it is not ignored by Git.
+ln -s build-my-machine.properties build-local.properties
+export JAVA_HOME=/path/to/jdk-17
+export PATH="$JAVA_HOME/bin:/path/to/ant/bin:$PATH"
 ant exe        # compile Java + Groovy and build all JARs in ../lib
 ant war        # additionally build ../lib/FinkBrowser.war
 ```
+
+The symlink `build-local.properties` is ignored, but your custom
+`build-my-machine.properties` file is **not** ignored by default; do not stage
+or commit it if it contains private site settings. Check that the selected
+`target` (from `build-global.properties` or `-Dtarget=…`) has a corresponding
+`ant/target-${target}.properties` and WAR JSP assets.
 
 Always run `ant` from `ant/`; all paths in `build.xml` are relative to `../run`.
 
