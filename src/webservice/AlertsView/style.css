@@ -87,6 +87,17 @@ button:focus-visible, a:focus-visible, input:focus-visible {
   border-color: #8cc8ff;
   }
 
+/* Survey toggles are set apart from the view controls that follow them. */
+#controls button#btnZTF {
+  margin-right: 8px;
+  }
+
+/* A switched-off survey must not look switched on while the pointer is still over it. */
+#controls button.survey-toggle[aria-pressed="false"]:hover {
+  background: #4a4a4a;
+  border-color: #bbb;
+  }
+
 #controls button:disabled {
   opacity: 0.55;
   cursor: not-allowed;
@@ -439,8 +450,13 @@ button:focus-visible, a:focus-visible, input:focus-visible {
     width: min(310px, calc(100vw - 16px));
     }
 
+  #controls button#btnZTF {
+    margin-right: 0;
+    }
+
+  /* Three rows of buttons (survey toggles, camera, alert display). */
   #legend, #recentAlertsPanel {
-    top: 234px;
+    top: 245px;
     }
   }
 
