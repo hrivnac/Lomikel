@@ -337,6 +337,7 @@ function loadAppForInteraction({withUtils = false, war = false} = {}) {
   });
   const elements = new Map([
     ["sky", makeElement()], ["overview", makeElement()], ["tooltip", makeElement()],
+    ["btnLSST", makeElement()], ["btnZTF", makeElement()],
     ["btnDynamic", makeElement()], ["btnWhole", makeElement()], ["btnAllAlerts", makeElement()],
     ["btnSsTrajectory", makeElement()], ["ssTrajectoryStatus", makeElement()],
     ["helpButton", makeElement()], ["logo-help", makeElement()],
@@ -454,6 +455,85 @@ test("All alerts is an independent toggle alongside both camera modes", () => {
   assert.equal(all.getAttribute("aria-pressed"), "false");
   assert.equal(elements.get("btnDynamic").getAttribute("aria-pressed"), "true");
   assert.equal(vm.runInContext("showAllAlerts", context), false);
+});
+
+test("LSST and ZTF toggles precede Follow alerts and both start switched on", () => {
+  const html = fs.readFileSync(path.join(alertsView, "index.html"), "utf8");
+  const controls = html.match(/<nav id="controls"[\s\S]*?<\/nav>/)[0];
+  const ids = Array.from(controls.matchAll(/<button id="([^"]+)"/g), match => match[1]);
+  assert.deepEqual(ids, ["btnLSST", "btnZTF", "btnDynamic", "btnWhole", "btnAllAlerts", "btnSsTrajectory"]);
+  assert.match(controls, /id="btnLSST"[^>]+aria-pressed="true"[^>]*>LSST<\/button>/);
+  assert.match(controls, /id="btnZTF"[^>]+aria-pressed="true"[^>]*>ZTF<\/button>/);
+  const {context, elements} = loadAppForInteraction();
+  assert.equal(elements.get("btnLSST").getAttribute("aria-pressed"), "true");
+  assert.equal(elements.get("btnZTF").getAttribute("aria-pressed"), "true");
+  assert.equal(vm.runInContext("isSurveyShown('LSST') && isSurveyShown('ZTF')", context), true);
+});
+
+test("survey toggles switch each survey's alerts off and on without touching other controls", () => {
+  const {context, elements} = loadAppForInteraction({withUtils: true});
+  const ztf = {"v:survey": "ZTF", "i:objectId": "ZTF-one", "i:jd": 1, "i:ra": 20, "i:dec": 0, "v:classification": "SN candidate"};
+  const lsst = {"v:survey": "LSST", "r:diaObjectId": "LSST-two", "r:midpointMjdTai": 2, "r:ra": 21, "r:dec": 0, "v:classification": "LSST DIA source"};
+  context.alertsPool = [ztf, lsst];
+  const flashSurveys = () => Array.from(vm.runInContext("flashes.map(flash => flash.alert.survey)", context));
+  const listed = () => elements.get("recentAlerts").children.map(item =>
+    item.children.length ? item.children.map(child => child.textContent).join("") : item.textContent);
+  vm.runInContext("addRecentAlert(alertFromRow(alertsPool[0])); addRecentAlert(alertFromRow(alertsPool[1]));" +
+    "flashes.push(new Flash(alertFromRow(alertsPool[0])), new Flash(alertFromRow(alertsPool[1])));", context);
+  assert.deepEqual(flashSurveys(), ["ZTF", "LSST"]);
+
+  elements.get("btnZTF").emit("click");
+  assert.equal(elements.get("btnZTF").getAttribute("aria-pressed"), "false");
+  assert.equal(elements.get("btnLSST").getAttribute("aria-pressed"), "true");
+  assert.deepEqual(flashSurveys(), ["LSST"], "a switched-off survey stops flashing at once");
+  assert.deepEqual(listed(), ["LSST LSST-two — DIA"]);
+  for (let i = 0; i < 30; i++) vm.runInContext("generateAlert()", context);
+  assert.equal(flashSurveys().every(survey => survey === "LSST"), true, "new flashes come only from shown surveys");
+
+  elements.get("btnAllAlerts").emit("click");
+  const markerIds = () => Array.from(vm.runInContext("getVisibleAlerts().map(marker => marker.alert.objectId)", context));
+  assert.deepEqual(markerIds(), ["LSST-two"]);
+  assert.deepEqual(listed(), ["LSST LSST-two — DIA"]);
+  elements.get("btnZTF").emit("click");
+  assert.deepEqual(markerIds(), ["ZTF-one", "LSST-two"], "switching on restores the loaded alerts at once");
+  assert.deepEqual(listed(), ["ZTF ZTF-one — SN candidate", "LSST LSST-two — DIA"]);
+
+  elements.get("btnLSST").emit("click");
+  elements.get("btnZTF").emit("click");
+  assert.deepEqual(markerIds(), []);
+  assert.deepEqual(listed(), ["Waiting for alerts…"]);
+  assert.equal(vm.runInContext("updateCamera(); camera.targetZoom", context) >= 1, true);
+  assert.equal(elements.get("btnAllAlerts").getAttribute("aria-pressed"), "true");
+  assert.equal(elements.get("btnDynamic").getAttribute("aria-pressed"), "true");
+  assert.deepEqual(context.fetchCalls, [], "toggles never load data themselves");
+  // The full pool is kept, so nothing has to be refetched when a survey returns.
+  assert.equal(context.alertsPool.length, 2);
+  elements.get("btnLSST").emit("click");
+  assert.deepEqual(markerIds(), ["LSST-two"]);
+});
+
+test("switching LSST off also hides SS trajectories and their camera anchors", () => {
+  const {context, elements} = loadAppForInteraction({withUtils: true, war: true});
+  context.trajectory = {objectId: "21164706692739143", latestMjd: 20, points: [
+    {sourceId: "old-source", mjd: 10, ra: 100, dec: 0},
+    {sourceId: "new-source", mjd: 20, ra: 101, dec: 0},
+  ]};
+  vm.runInContext(`ssTrajectoryEnabled = true;
+    ssTrajectories.set(trajectory.objectId, trajectory);
+    ssAlertCandidates = new Map([[trajectory.objectId, {objectId: trajectory.objectId, latestMjd: 20, fallback: null}]]);
+    alertsPool = getSsAlertRows();`, context);
+  elements.get("btnAllAlerts").emit("click");
+  const shown = () => vm.runInContext(
+    "[getVisibleSsTrajectories(getVisibleAlerts()).length, getSsTrajectoryCameraAnchors(getVisibleAlerts()).length]", context);
+  assert.equal(shown()[0], 1);
+  assert.equal(shown()[1] > 0, true);
+  elements.get("btnLSST").emit("click");
+  assert.deepEqual(Array.from(shown()), [0, 0]);
+  elements.get("btnZTF").emit("click");
+  elements.get("btnZTF").emit("click");
+  assert.deepEqual(Array.from(shown()), [0, 0], "ZTF does not affect LSST SS histories");
+  elements.get("btnLSST").emit("click");
+  assert.equal(shown()[0], 1);
 });
 
 test("All alerts lists one row per SS alert, also when its marker overlaps a DIA alert", () => {

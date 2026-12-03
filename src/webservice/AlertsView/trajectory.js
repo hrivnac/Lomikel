@@ -75,8 +75,13 @@ function isSsTrajectoryShown(trajectory, primaryMarkers) {
   }
 
 // Use one visibility rule for canvas markers and the camera.
+// SS objects are LSST alerts: the LSST survey toggle hides their histories too.
+function ssSurveyShown() {
+  return typeof isSurveyShown !== 'function' || isSurveyShown('LSST');
+  }
+
 function getVisibleSsTrajectories(primaryMarkers) {
-  if (!ssTrajectoryEnabled) return [];
+  if (!ssTrajectoryEnabled || !ssSurveyShown()) return [];
   const fallbackColor = classes['LSST SS source'] || '255,200,80';
   return [...ssTrajectories.values()].filter(trajectory =>
     isSsTrajectoryShown(trajectory, primaryMarkers)).map(trajectory => {
@@ -99,7 +104,7 @@ const SS_CAMERA_POINTS = 120;
 let ssCameraKey = null;
 let ssCameraAnchors = [];
 function getSsTrajectoryCameraAnchors(primaryMarkers = []) {
-  if (!ssTrajectoryEnabled || ssTrajectories.size === 0) return [];
+  if (!ssTrajectoryEnabled || !ssSurveyShown() || ssTrajectories.size === 0) return [];
   const shown = [...ssTrajectories.values()].filter(trajectory =>
     isSsTrajectoryShown(trajectory, primaryMarkers));
   const key = shown.map(trajectory => `${trajectory.objectId}:${trajectory.points.length}`).join('|');

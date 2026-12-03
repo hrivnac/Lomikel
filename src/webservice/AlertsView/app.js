@@ -199,11 +199,34 @@ function alertFromRow(pick) {
     Number.isFinite(alert.dec) && alert.objectId != null && alert.objectId !== '' ? alert : null;
   }
 
+// Survey toggles (LSST, ZTF buttons): a switched-off survey keeps refreshing in
+// the background, but none of its alerts is drawn, listed or followed.
+const surveyShown = {LSST: true, ZTF: true};
+let surveyToggleVersion = 0;
+let shownPoolSource = null;
+let shownPoolVersion = -1;
+let shownPool = [];
+function isSurveyShown(survey) {
+  return surveyShown[survey] !== false;
+  }
+
+// The part of alertsPool belonging to switched-on surveys; a new array only when
+// the pool or a toggle changes, so the All alerts markers stay cached otherwise.
+function getShownPool() {
+  if (shownPoolSource !== alertsPool || shownPoolVersion !== surveyToggleVersion) {
+    shownPoolSource = alertsPool;
+    shownPoolVersion = surveyToggleVersion;
+    shownPool = alertsPool.filter(row => isSurveyShown(row && row['v:survey']));
+    }
+  return shownPool;
+  }
+
 function getVisibleAlerts() {
   if (!showAllAlerts) return flashes;
-  if (loadedPoolReference !== alertsPool) {
-    loadedPoolReference = alertsPool;
-    loadedAlertMarkers = alertsPool.map(alertFromRow).filter(Boolean).map(alert => new LoadedAlertMarker(alert));
+  const pool = getShownPool();
+  if (loadedPoolReference !== pool) {
+    loadedPoolReference = pool;
+    loadedAlertMarkers = pool.map(alertFromRow).filter(Boolean).map(alert => new LoadedAlertMarker(alert));
     loadedBounds = getBoundingBox(loadedAlertMarkers);
     renderRecentAlerts();
     }
@@ -211,8 +234,9 @@ function getVisibleAlerts() {
   }
 
 function generateAlert() {
-  if (!showAllAlerts && alertsPool.length > 0) {
-    const pick = alertsPool[randInt(0, alertsPool.length - 1)];
+  const pool = getShownPool();
+  if (!showAllAlerts && pool.length > 0) {
+    const pick = pool[randInt(0, pool.length - 1)];
     const alert = alertFromRow(pick);
     if (alert) {
       flashes.push(new Flash(alert));
@@ -465,6 +489,25 @@ tooltip.addEventListener('pointerenter', keepTooltipOpen);
 tooltip.addEventListener('pointerleave', hideTooltip);
 
 // Controls
+const surveyButtons = {LSST: document.getElementById('btnLSST'), ZTF: document.getElementById('btnZTF')};
+function setSurveyShown(survey, shown) {
+  if (!Object.prototype.hasOwnProperty.call(surveyShown, survey)) return;
+  surveyShown[survey] = Boolean(shown);
+  surveyToggleVersion += 1;
+  surveyButtons[survey].setAttribute('aria-pressed', String(surveyShown[survey]));
+  // Remove the switched-off survey at once from animations and the recent list.
+  flashes = flashes.filter(flash => isSurveyShown(flash.alert.survey));
+  for (let i = recentAlerts.length - 1; i >= 0; i--) {
+    if (!isSurveyShown(recentAlerts[i].alert.survey)) recentAlerts.splice(i, 1);
+    }
+  hideTooltip();
+  if (showAllAlerts) getVisibleAlerts(); // rebuilds the markers and the list
+  renderRecentAlerts();
+  }
+for (const [survey, button] of Object.entries(surveyButtons)) {
+  button.setAttribute('aria-pressed', 'true');
+  button.addEventListener('click', () => setSurveyShown(survey, !surveyShown[survey]));
+  }
 const dynamicButton = document.getElementById('btnDynamic');
 const wholeButton = document.getElementById('btnWhole');
 const allAlertsButton = document.getElementById('btnAllAlerts');
