@@ -22,9 +22,9 @@ class TagsSourceTests(unittest.TestCase):
         self.assertEqual(len(entries), len(set(entries)))
         self.assertTrue(all(re.fullmatch(r'rubin\.tag_[a-z0-9_]+', item) for item in entries))
 
-    def test_importer_uses_absolute_canonical_list_not_inline_values(self):
+    def test_importer_uses_canonical_list_not_inline_values(self):
         script = IMPORT.read_text()
-        self.assertIn('/home/almalinux/Lomikel/src/sh/cron/CC/LSSTTags.lst', script)
+        self.assertIn('TAGS_LIST=~/Lomikel/src/sh/cron/CC/LSSTTags.lst', script)
         self.assertIn('mapfile -t TAGS < "${TAGS_LIST}"', script)
         self.assertIn('${#TAGS[@]} == 0', script)
         self.assertIn('for T in "${TAGS[@]}"; do', script)

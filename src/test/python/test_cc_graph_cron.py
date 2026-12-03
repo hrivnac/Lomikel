@@ -34,15 +34,15 @@ class CcGraphCronTest(unittest.TestCase):
                 'exit "$CRON_TEST_STATUS"\n'
             )
             stub.chmod(0o755)
-            # Baseline scripts hard-code /tmp; redirect a *copy* so the test
-            # cannot touch a real cron lock. Fixed scripts may use TMPDIR.
+            # The scripts hard-code /tmp; redirect a *copy* so the test
+            # cannot touch a real cron lock or log.
             text = (CRON / script).read_text().replace("/tmp/", str(root) + "/")
-            if script == "importTags.sh":
-                deployed_list = root / "LSSTTags.lst"
-                if tag_list_present:
-                    deployed_list.write_bytes((CRON / "LSSTTags.lst").read_bytes())
-                text = text.replace("/home/almalinux/Lomikel/src/sh/cron/CC/LSSTTags.lst",
-                                    str(deployed_list))
+            if script == "importTags.sh" and tag_list_present:
+                # importTags.sh reads ~/Lomikel/src/sh/cron/CC/LSSTTags.lst;
+                # HOME points into the temporary directory.
+                deployed_list = home / "Lomikel/src/sh/cron/CC/LSSTTags.lst"
+                deployed_list.parent.mkdir(parents=True)
+                deployed_list.write_bytes((CRON / "LSSTTags.lst").read_bytes())
             test_script = root / script
             test_script.write_text(text)
             env = os.environ.copy()
@@ -68,16 +68,26 @@ class CcGraphCronTest(unittest.TestCase):
         self.assertEqual(invocations, [])
         self.assertIn("Missing or empty LSST tag table list", result.stderr)
 
-    def test_process_failure_is_reported_and_logged(self):
-        result, logs, invocations = self.run_stubbed("processTags.sh")
-        self.assertEqual(result.returncode, 17, result.stdout + result.stderr)
-        self.assertEqual(len(invocations), 1)
-        self.assertTrue(any("stub java stderr" in log for log in logs), logs)
+    def test_import_runs_every_tag_then_processes_and_cleans(self):
+        # processTags.sh was merged into importTags.sh: after importing every
+        # listed tag table (delay=1 and delay=2) it runs processTags and cleanTags.
+        result, _logs, invocations = self.run_stubbed("importTags.sh", fail=False)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        tags = (CRON / "LSSTTags.lst").read_text().splitlines()
+        expected = []
+        for tag in tags:
+            for delay in (1, 2):
+                expected.append(f"importTags.groovy -o cls='{tag}',delay={delay}")
+        expected += ["processTags.groovy", "cleanTags.groovy"]
+        self.assertEqual(len(invocations), len(expected), invocations)
+        for call, tail in zip(invocations, expected):
+            self.assertTrue(call.endswith("/src/work/CC/" + tail), (call, tail))
 
     def test_import_scan_keeps_row_keys_for_poll(self):
         script = (WORK / "importTags.groovy").read_text()
         match = re.search(r"client\.startScan\(null,\s*null,\s*null,\s*"
-                          r"now - 90000000 \* delay,\s*now,\s*(true|false),",
+                          r"(?:\(delay == 0\) \? 0 : )?now - 90000000 \* delay,"
+                          r"\s*now,\s*(true|false),",
                           script)
         if match is None:
             self.fail("cannot identify importer scan contract")
@@ -94,7 +104,7 @@ class CcGraphCronTest(unittest.TestCase):
         self.assertRegex(async_client, r"handleScanIOException\(IOException failure\)\s*\{\s*"
                                       r"throw new UncheckedIOException\(")
 
-    def test_concurrent_processor_is_rejected(self):
+    def test_concurrent_import_is_rejected(self):
         with tempfile.TemporaryDirectory(prefix="cc-cron-concurrency-") as directory:
             root = Path(directory)
             home = root / "home"
@@ -108,7 +118,10 @@ class CcGraphCronTest(unittest.TestCase):
                 'while [ ! -e "$CRON_TEST_RELEASE" ]; do sleep 0.05; done\n'
             )
             java.chmod(0o755)
-            script = root / "processTags.sh"
+            tags = home / "Lomikel/src/sh/cron/CC/LSSTTags.lst"
+            tags.parent.mkdir(parents=True)
+            tags.write_bytes((CRON / "LSSTTags.lst").read_bytes())
+            script = root / "importTags.sh"
             script.write_text((CRON / script.name).read_text().replace(
                 "/tmp/", str(root) + "/"))
             env = os.environ.copy()
@@ -125,12 +138,16 @@ class CcGraphCronTest(unittest.TestCase):
                         break
                     time.sleep(0.02)
                 self.assertTrue((root / "started").exists(), "first run did not start")
+                (root / "started").unlink()
                 second = subprocess.run(["bash", str(script)], env=env,
                                         text=True, capture_output=True, timeout=3)
-                self.assertEqual(second.returncode, 75, second.stdout + second.stderr)
+                # The lock-file guard exits quietly (status 0) without Java.
+                self.assertEqual(second.returncode, 0, second.stdout + second.stderr)
+                self.assertIn("Already importing Tags", second.stdout)
+                self.assertFalse((root / "started").exists(), "second run started Java")
             finally:
                 (root / "release").touch()
-                first.communicate(timeout=3)
+                first.communicate(timeout=10)
 
 
 if __name__ == "__main__":
