@@ -84,7 +84,19 @@ function safeGraphAction(action, url) {
           (action.target !== 'tag' && /^(?!\/|\\|#|\?)[A-Za-z][\w./-]*\.jsp(?:\?[^#]*)?$/.test(url))) ||
         url.split('?')[0].split('/').includes('..')) return null;
   }
-  return {name:graphText(action.name), url:url, target:action.target};
+  var safe = {name:graphText(action.name), url:url, target:action.target};
+  if (graphGroupAction(action, url)) safe.group = true;
+  return safe;
+}
+// Actions applied to every visible graph element with the selected element's label (not just to the
+// selected one): Table (Nodes.jsp/Edges.jsp take all same-label elements), SkyView and Cutouts (all graph
+// objects). A stylesheet may state it explicitly with scope:"group" or scope:"selected".
+function graphGroupAction(action, url) {
+  if (action.scope === 'group') return true;
+  if (action.scope === 'selected') return false;
+  return (action.target === 'table' && /^(?:Nodes|Edges)\.jsp(?:\?|$)/.test(url)) ||
+         (action.target === 'skyview' && url === 'd3/skyview.jsp') ||
+         (action.target === 'image' && url === 'cutouts');
 }
 function graphActions(styleActions, id, eMap, pMap, isEdge, title) {
   if (!Array.isArray(styleActions)) return [];
@@ -129,6 +141,12 @@ function showGraphCommands(item, edge) {
       link.title = action.name + ' (opens in a new tab)';
       link.setAttribute('aria-label', action.name + ' (opens in a new tab)');
     } else {
+      if (action.group) {
+        // The table symbol (CSS ::after in panels.css) marks an action on all visible elements of this type.
+        link.className = 'ws-group-action';
+        link.title = action.name + ' (all visible elements of this type)';
+        link.setAttribute('aria-label', action.name + ' (all visible elements of this type)');
+      }
       link.href = '#';
       link.addEventListener('click', function (event) {
         event.preventDefault();

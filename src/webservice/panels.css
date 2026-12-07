@@ -38,6 +38,14 @@
 /* Small arrow at the top-right of links that leave for another window/service. */
 #layout .ws-commands a.ws-external-link::after { content:"\2197"; display:inline-block; font-size:.7em;
   line-height:1; vertical-align:super; margin-left:1px; text-decoration:none; }
+/* Small table symbol (2x2 squares) at the top-right of links acting on all visible elements of the
+   selected element's type (Table, SkyView, Cutouts), unlike actions on the selected element only. */
+#layout .ws-commands a.ws-group-action::after { content:""; display:inline-block; width:7px; height:7px;
+  vertical-align:super; margin-left:2px;
+  background:linear-gradient(currentColor, currentColor) left top / 3px 3px no-repeat,
+    linear-gradient(currentColor, currentColor) right top / 3px 3px no-repeat,
+    linear-gradient(currentColor, currentColor) left bottom / 3px 3px no-repeat,
+    linear-gradient(currentColor, currentColor) right bottom / 3px 3px no-repeat; }
 #layout .ws-top button:focus-visible,
 #layout .ws-top select:focus-visible, #layout .ws-top input:focus-visible { outline:2px solid #287c62; outline-offset:2px; }
 @media(max-width:1100px) {
