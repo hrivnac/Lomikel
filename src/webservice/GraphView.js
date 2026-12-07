@@ -54,6 +54,8 @@ function graphStyleExpression(expression, title, eMap) {
       return typeof finkPortalUrl === 'function' ? finkPortalUrl(eMap.get('objectId')) : '';
     case "finkNeighborhoodUrl(eMap.get('objectId'))":
       return typeof finkNeighborhoodUrl === 'function' ? finkNeighborhoodUrl(eMap.get('objectId')) : '';
+    case "finkTagOColAction(eMap.get('classifier'))":
+      return typeof finkTagOColAction === 'function' ? finkTagOColAction(eMap.get('classifier')) : '';
     case "finkLightCurveVisualizerUrl(eMap.get('objectId'))":
       return typeof finkLightCurveVisualizerUrl === 'function' ? finkLightCurveVisualizerUrl(eMap.get('objectId')) : '';
     default:
@@ -79,7 +81,7 @@ function safeGraphAction(action, url) {
   } else {
     if (!['result','table','plot','image','skyview','graph','tag'].includes(action.target) ||
         !((action.target === 'plot' && url === 'lightcurve') ||
-          (action.target === 'tag' && url === 'tag') ||
+          (action.target === 'tag' && (url === 'tag' || url === 'tagid')) ||
           (action.target === 'image' && url === 'cutouts') ||
           (action.target !== 'tag' && /^(?!\/|\\|#|\?)[A-Za-z][\w./-]*\.jsp(?:\?[^#]*)?$/.test(url))) ||
         url.split('?')[0].split('/').includes('..')) return null;

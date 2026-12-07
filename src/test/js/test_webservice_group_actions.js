@@ -73,5 +73,5 @@ assert.ok(rule, 'table-symbol rule exists');
 assert.match(rule[1], /vertical-align:super/);
 assert.equal((rule[1].match(/linear-gradient\(currentColor, currentColor\)/g) || []).length, 4);
 assert.match(read('index.jsp'), /panels\.css\?v=group-actions-1/);
-assert.match(read('GraphView.jsp'), /GraphView\.js\?v=canonical-8/);
+assert.match(read('GraphView.jsp'), /GraphView\.js\?v=canonical-9/);
 console.log('Selection actions: Table/SkyView/Cutouts carry the table symbol; selected-only actions do not');

@@ -67,7 +67,7 @@ for (const id of ['ZTF20aachcvz', '313761043604045880', '20892028060578637']) {
 {
   const calls = [];
   const ws = read('workspace.js');
-  assert.match(ws, /if \(pane === 'tag'\) \{\s*return url === 'tag' && window\.tagGraphState \? window\.tagGraphState\.run\(\) : false;/);
+  assert.match(ws, /if \(pane === 'tag'\) \{\s*if \(!window\.tagGraphState\) return false;\s*return url === 'tag' \? window\.tagGraphState\.run\(\) : url === 'tagid' \? window\.tagGraphState\.runById\(\) : false;/);
   assert.ok(ws.indexOf("pane === 'tag'") < ws.indexOf('legacyLoadPane.call('), 'tag is handled before any legacy call');
 }
 

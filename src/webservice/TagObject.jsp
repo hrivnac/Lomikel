@@ -41,6 +41,8 @@
 <%@ page import="java.util.concurrent.ExecutionException" %>
 <%@ page import="java.util.concurrent.locks.ReentrantLock" %>
 <%@ page import="java.util.regex.Pattern" %>
+<%@ page import="java.text.SimpleDateFormat" %>
+<%@ page import="java.util.Date" %>
 
 <%!
   // "Tag" action of the Graph Browser: tag one existing <em>object</em> in a TAG OCol of the JanusGraph
@@ -53,6 +55,11 @@
   // site whose WAR writes it into its local graph (LSST -> CC, ZTF -> IJCLab). Any other WAR forwards the
   // request server-to-server to the owner's TagObject.jsp and relays the answer; a forwarded request is never
   // forwarded again. System properties fink.tag.site, fink.tag.owner.<survey>, fink.tag.url.<site> override it.
+  // "Tag" on a TAG OCol lets the user type any object ID ("create": true). The owner WAR then checks the
+  // naming convention (ZTF: ZTFyyaaaaaaa, LSST: decimal diaObjectId/ssObjectId), and if the object is not yet
+  // in its graph, asks Fink whether it exists (ZTF /api/v1/objects; LSST /api/v1/objects by diaObjectId, else
+  // the exact reverse ssodnet resolver for Solar System objects) and adds it (label/lbl object, objectId,
+  // importDate) before tagging. Without "create" an object missing from the graph is refused (404).
   private static final String TAG_NAMES = "TagNames.txt";
   private static final Pattern TAG_NAME = Pattern.compile("[A-Za-z0-9_.-]{1,64}");
   private static final int MAX_BODY = 8192;
@@ -60,6 +67,9 @@
   private static final int MAX_ANNOTATION = 2000;
   private static final int MAX_REF = 1000;
   private static final Pattern OBJECT_ID = Pattern.compile("(?:ZTF[A-Za-z0-9_-]{1,80}|[0-9]{1,24})");
+  // Naming conventions required before a new object vertex may be created.
+  private static final Pattern NEW_ZTF_ID  = Pattern.compile("ZTF[0-9]{2}[a-z]{7}");
+  private static final Pattern NEW_LSST_ID = Pattern.compile("[1-9][0-9]{0,18}");
   // The writable graph configurations are packaged inside the WAR (WEB-INF/janus/*RW.properties, taken from
   // src/sys/janusgraph/conf/gremlin-server), so the WAR does not depend on any local file.
   private static final String BUNDLED_LSST = "/WEB-INF/janus/CCRW.properties";
@@ -280,6 +290,72 @@
     return ((Number)n).longValue();
     }
 
+  // Fink REST APIs used to confirm a typed object ID (fixed hosts; a test may point them at a loopback fixture).
+  private static final String FINK_API_ZTF  = "https://api.ztf.fink-portal.org";
+  private static final String FINK_API_LSST = "https://api.lsst.fink-portal.org";
+  private static final int MAX_FINK_ANSWER = 262144;
+  private static final HttpClient FINK = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(8))
+                                                   .followRedirects(HttpClient.Redirect.NEVER).build();
+
+  private static String finkApi(String survey) {
+    String fixture = System.getProperty("fink.tag.api." + survey);
+    if (fixture == null || fixture.trim().isEmpty()) return "ZTF".equals(survey) ? FINK_API_ZTF : FINK_API_LSST;
+    if (!fixture.trim().matches("http://(?:127\\.0\\.0\\.1|localhost):[0-9]{1,5}"))
+      throw new IllegalStateException("Fink API override must be a loopback URL");
+    return fixture.trim();
+    }
+
+  private static long finkTimeoutSeconds() {
+    try { return Long.parseLong(System.getProperty("fink.tag.fink.timeout", "20")); }
+    catch (NumberFormatException e) { return 20; }
+    }
+
+  private static JSONArray finkPost(String survey, String path, JSONObject query) throws Exception {
+    HttpResponse<byte[]> answer = FINK.send(HttpRequest.newBuilder(URI.create(finkApi(survey) + path))
+                                                       .timeout(Duration.ofSeconds(finkTimeoutSeconds()))
+                                                       .header("Content-Type", "application/json").header("Accept", "application/json")
+                                                       .POST(HttpRequest.BodyPublishers.ofString(query.toString(), StandardCharsets.UTF_8)).build(),
+                                            HttpResponse.BodyHandlers.ofByteArray());
+    if (answer.statusCode() != 200) throw new IllegalStateException("Fink " + survey + " API answered HTTP " + answer.statusCode());
+    if (answer.body().length > MAX_FINK_ANSWER) throw new IllegalStateException("Fink " + survey + " answer too large");
+    return new JSONArray(new String(answer.body(), StandardCharsets.UTF_8));
+    }
+
+  // True when a row of the answer has exactly this ID (numbers are compared by their decimal digits).
+  private static boolean hasRow(JSONArray rows, String column, String id) {
+    for (int i = 0; i < rows.length(); i++) {
+      JSONObject row = rows.optJSONObject(i);
+      if (row == null || !row.has(column)) continue;
+      Object v = row.get(column);
+      String text = v instanceof Number ? new java.math.BigDecimal(v.toString()).toPlainString() : String.valueOf(v);
+      if (id.equals(text)) return true;
+      }
+    return false;
+    }
+
+  // What Fink knows under this ID: "ZTF", "DIA" or "SS"; null when Fink does not know it.
+  // Throws when Fink cannot be asked (then nothing is written).
+  private static String finkKind(String survey, String objectId) throws Exception {
+    if ("ZTF".equals(survey)) {
+      JSONArray rows = finkPost(survey, "/api/v1/objects", new JSONObject().put("objectId", objectId)
+                                .put("columns", "i:objectId").put("output-format", "json"));
+      return hasRow(rows, "i:objectId", objectId) ? "ZTF" : null;
+      }
+    JSONArray dia = finkPost(survey, "/api/v1/objects", new JSONObject().put("diaObjectId", objectId)
+                             .put("columns", "r:diaObjectId").put("output-format", "json"));
+    if (hasRow(dia, "r:diaObjectId", objectId)) return "DIA";
+    JSONArray ss = finkPost(survey, "/api/v1/resolver", new JSONObject().put("resolver", "ssodnet")
+                            .put("name_or_id", objectId).put("reverse", true).put("nmax", 10).put("output-format", "json"));
+    return hasRow(ss, "r:ssObjectId", objectId) ? "SS" : null;
+    }
+
+  // A new object vertex as FinkGremlinRecipies.registerOCol creates it.
+  private static void addObject(FinkGremlinRecipiesG gr, String objectId) {
+    String importDate = new SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS").format(new Date());
+    gr.g().addV("object").property("lbl", "object").property("objectId", objectId).property("importDate", importDate).iterate();
+    gr.commit();
+    }
+
   // TagClassifier.classify only writes into an existing OCol. Create a configured one on its first use,
   // exactly as FinkGremlinRecipies.registerOCol looks it up (TAG classifier, survey ANY, empty flavor).
   private static boolean ensureOCol(FinkGremlinRecipiesG gr, String tag) {
@@ -326,6 +402,7 @@
     }
   String objectId, tag, author, annotation, ref;
   double value;
+  boolean create;
   try {
     if (request.getContentLengthLong() > MAX_BODY) throw new IllegalArgumentException("Request too large");
     JSONObject body;
@@ -343,6 +420,11 @@
     author     = text(body, "author",     MAX_AUTHOR);
     annotation = text(body, "annotation", MAX_ANNOTATION);
     ref        = text(body, "ref",        MAX_REF);
+    Object rawCreate = body.opt("create");
+    if (rawCreate != null && !(rawCreate instanceof Boolean)) throw new IllegalArgumentException("Invalid create flag");
+    create = Boolean.TRUE.equals(rawCreate);
+    if (create && !NEW_ZTF_ID.matcher(objectId).matches() && !NEW_LSST_ID.matcher(objectId).matches())
+      throw new IllegalArgumentException("Object ID is neither a ZTF nor an LSST object ID");
     }
   catch (Exception invalid) {
     String reason = invalid instanceof IllegalArgumentException && invalid.getMessage() != null &&
@@ -377,6 +459,7 @@
     if (author != null) forward.put("author", author);
     if (annotation != null) forward.put("annotation", annotation);
     if (ref != null) forward.put("ref", ref);
+    if (create) forward.put("create", true);
     HttpResponse<byte[]> answer;
     try {
       answer = FORWARDER.send(HttpRequest.newBuilder(target).timeout(Duration.ofSeconds(forwardTimeoutSeconds()))
@@ -442,11 +525,40 @@
     try {
       long t0 = System.currentTimeMillis();
       boolean exists = gr.g().V().has("lbl", "object").has("objectId", objectId).hasNext();
+      String createdKind = null;
       if (!exists) {
         gr.commit(); // end the read transaction
-        response.setStatus(404);
-        out.print(new JSONObject().put("error", "Object is not in the " + survey + " graph").toString());
-        return;
+        if (!create) {
+          response.setStatus(404);
+          out.print(new JSONObject().put("error", "Object is not in the " + survey + " graph").toString());
+          return;
+          }
+        // A typed ID: add the object only if Fink knows it. Until addObject, nothing has been written.
+        String kind;
+        try {
+          kind = finkKind(survey, objectId);
+          }
+        catch (Exception unavailable) {
+          application.log("TagObject: Fink " + survey + " API could not confirm " + objectId, unavailable);
+          response.setStatus(503);
+          out.print(new JSONObject().put("error", "The Fink " + survey + " API could not be asked whether object " + objectId +
+                                         " exists").toString());
+          return;
+          }
+        if (kind == null) {
+          response.setStatus(404);
+          out.print(new JSONObject().put("error", "Object " + objectId + " is not known to Fink (" + survey + ")").toString());
+          return;
+          }
+        // Another writer (e.g. an import) may have added it meanwhile.
+        if (!gr.g().V().has("lbl", "object").has("objectId", objectId).hasNext()) {
+          addObject(gr, objectId);
+          createdKind = kind;
+          application.log("TagObject: " + objectId + " (" + kind + ") added to the " + survey + " graph");
+          }
+        else {
+          gr.commit();
+          }
         }
       application.log("TagObject: " + objectId + " found in " + survey + " graph (" + (System.currentTimeMillis() - t0) + " ms)");
       boolean created = ensureOCol(gr, tag);
@@ -465,7 +577,8 @@
         return;
         }
       out.print(new JSONObject().put("ok", true).put("objectId", objectId).put("tag", tag).put("survey", survey)
-        .put("value", value).put("entries", after).put("ocolCreated", created).put("site", here).toString());
+        .put("value", value).put("entries", after).put("ocolCreated", created).put("objectCreated", createdKind != null)
+        .put("finkKind", createdKind == null ? JSONObject.NULL : createdKind).put("site", here).toString());
       }
     catch (Exception failure) {
       application.log("TagObject: tagging " + objectId + " failed", failure);

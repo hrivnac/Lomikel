@@ -97,7 +97,7 @@
     window.visheight = 360;
   </script>
   <script src="evolution-table.js?v=evolution-2"></script>
-  <script src="workspace.js?v=canonical-3"></script>
+  <script src="workspace.js?v=canonical-4"></script>
   <script src="busy.js?v=busy-2"></script>
   <script src="handoff.js?v=portal-handoff-3"></script>
   <script>

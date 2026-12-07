@@ -174,7 +174,7 @@ function testLightCurvePageReportsItsDataRequest() {
 function testVersions() {
   assert.match(read('index.jsp'), /busy\.js\?v=busy-2/);
   assert.match(read('GraphView.jsp'), /busy\.js\?v=busy-2/);
-  assert.match(read('GraphView.jsp'), /tag-graph\.js\?v=tag-dialog-4/);
+  assert.match(read('GraphView.jsp'), /tag-graph\.js\?v=tag-dialog-5/);
 }
 
 (async () => {

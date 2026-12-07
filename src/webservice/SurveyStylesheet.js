@@ -76,6 +76,16 @@ function finkLightCurveVisualizerUrl(objectId) {
 if (stylesheet.nodes.object && !stylesheet.nodes.object.actions.some(function (action) { return action.name === 'Tag'; })) {
   stylesheet.nodes.object.actions.push({name: 'Tag', url: 'tag', target: 'tag'});
 }
+// "Tag" on a TAG collection (OCol with classifier TAG): the same dialog, but the user types the object ID,
+// so objects not yet in the graph can be tagged too (TagObject.jsp adds them if Fink knows them).
+// Other OCols get no such action (an empty URL omits it).
+function finkTagOColAction(classifier) {
+  return classifier != null && String(classifier).trim() === 'TAG' ? 'tagid' : '';
+}
+if (stylesheet.nodes.OCol && Array.isArray(stylesheet.nodes.OCol.actions) &&
+    !stylesheet.nodes.OCol.actions.some(function (action) { return action.name === 'Tag'; })) {
+  stylesheet.nodes.OCol.actions.push({name: 'Tag', url: {js: "finkTagOColAction(eMap.get('classifier'))"}, target: 'tag'});
+}
 if (stylesheet.nodes.object) {
   var externalActions = stylesheet.nodes.object.actions;
   if (!externalActions.some(function (action) { return action.name === 'Classification neighborhood'; })) {
