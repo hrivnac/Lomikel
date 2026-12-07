@@ -4,11 +4,17 @@
  * value, author, annotation and reference. The WAR's TagObject.jsp then writes with its own writable
  * JanusGraph client (LSST -> CC graph, ZTF -> IJCLab graph), or forwards it to the WAR of the site that does:
  *   Classifier.instance('TAG', survey, '').classify(gr, oid, tag, value, author, annotation, ref)
- * Only a validated object ID and the dialog values are sent; the page decides the database from the ID. */
+ * Only a validated object ID and the dialog values are sent; the page decides the database from the ID.
+ *
+ * "Tag" on a TAG OCol (runById) opens the same dialog with an empty, editable object id, so that objects
+ * which are not yet in the graph can be tagged too. The request then carries "create": true: the owner WAR
+ * asks Fink whether the object exists and, if so, adds it to its graph before tagging it. */
 (function () {
   'use strict';
   var OBJECT_ID = /^(?:ZTF[A-Za-z0-9_-]{1,80}|[0-9]{1,24})$/;
   var TAG_NAME = /^[A-Za-z0-9_.-]{1,64}$/;
+  // Naming conventions for a typed object ID (TagObject.jsp checks the same before adding an object).
+  var NEW_OBJECT_ID = /^(?:ZTF[0-9]{2}[a-z]{7}|[1-9][0-9]{0,18})$/;
   var ENDPOINT = 'TagObject.jsp';
   var TIMEOUT_MS = 90000;
   var LIMITS = {author: 200, annotation: 2000, ref: 1000};
@@ -87,16 +93,21 @@
   }
 
   // The dialog resolves with the validated request, or null when cancelled.
-  function ask(objectId, names) {
+  // With options.editable the object id starts empty and the user types it; options.tag preselects a name.
+  function ask(objectId, names, options) {
+    options = options || {};
     return new Promise(function (resolve) {
       var dialog = element('dialog', {'class': 'tag-dialog', 'aria-labelledby': 'tag-dialog-title'});
       var form = element('form', {method: 'dialog'});
       form.appendChild(element('h2', {id: 'tag-dialog-title'}, 'Tag object'));
-      var id = row(form, 'object id', element('input', {type: 'text', readonly: 'readonly', name: 'objectId'}));
-      id.value = objectId;
+      var id = row(form, 'object id', options.editable ?
+        element('input', {type: 'text', name: 'objectId', required: 'required', maxlength: '24', spellcheck: 'false',
+                          autocomplete: 'off', placeholder: 'ZTF object id or LSST diaObjectId/ssObjectId'}) :
+        element('input', {type: 'text', readonly: 'readonly', name: 'objectId'}));
+      id.value = options.editable ? '' : objectId;
       var tag = row(form, 'tag name', element('select', {name: 'tag'}));
       names.forEach(function (name) { tag.appendChild(element('option', {value: name}, name)); });
-      tag.value = names[0];
+      tag.value = names.indexOf(options.tag) >= 0 ? options.tag : names[0];
       var value = row(form, 'tag value', element('input', {type: 'number', name: 'value', step: 'any', min: '0', required: 'required'}));
       value.value = '1.0';
       var author = row(form, 'author', element('input', {type: 'text', name: 'author', maxlength: String(LIMITS.author)}));
@@ -124,29 +135,60 @@
       dialog.addEventListener('close', function () { finish(null); });
       form.addEventListener('submit', function (event) {
         event.preventDefault();
-        var checked = request(objectId, {tag: tag.value, value: value.value, author: author.value,
+        var target = objectId;
+        if (options.editable) {
+          target = String(id.value == null ? '' : id.value).trim();
+          if (!NEW_OBJECT_ID.test(target)) {
+            problem.textContent = 'Cannot tag: the object id must be a ZTF object id (e.g. ZTF21aaxtctv) or a ' +
+              'decimal LSST diaObjectId or ssObjectId.';
+            return;
+          }
+        }
+        var checked = request(target, {tag: tag.value, value: value.value, author: author.value,
           annotation: annotation.value, ref: ref.value}, names);
         if (checked.error) {
           problem.textContent = 'Cannot tag: ' + checked.error + '.';
           return;
         }
+        if (options.editable) checked.request.create = true;
         finish(checked.request);
       });
       document.body.appendChild(dialog);
       if (typeof dialog.showModal === 'function') dialog.showModal();
       else dialog.setAttribute('open', 'open');
-      if (typeof value.focus === 'function') value.focus();
+      var first = options.editable ? id : value;
+      if (typeof first.focus === 'function') first.focus();
     });
   }
 
-  async function run() {
+  function liveSelection() {
     var selected = window.selectedNode;
-    var live = selected && Array.isArray(window.nodes) && window.nodes.some(function (node) { return node === selected; });
-    var objectId = live && window.skyGraphState && window.skyGraphState.getId(selected.id);
+    return selected && Array.isArray(window.nodes) && window.nodes.some(function (node) { return node === selected; }) ?
+      selected : null;
+  }
+
+  // "Tag" on an object vertex: the object id comes from the live vertex.
+  function run() {
+    var selected = liveSelection();
+    var objectId = selected && window.skyGraphState && window.skyGraphState.getId(selected.id);
     if (!objectId || !OBJECT_ID.test(objectId)) {
       say('Tag: select a live ZTF or LSST object vertex.');
-      return false;
+      return Promise.resolve(false);
     }
+    return tagObject(objectId, {});
+  }
+
+  // "Tag" on a TAG OCol: the user types the object id; the OCol's own tag is preselected.
+  function runById() {
+    var selected = liveSelection();
+    if (!selected) {
+      say('Tag: select a live TAG collection.');
+      return Promise.resolve(false);
+    }
+    return tagObject(null, {editable: true, tag: typeof selected.label === 'string' ? selected.label : ''});
+  }
+
+  async function tagObject(objectId, options) {
     if (busy || dialogBusy) {
       say('Tag: another tagging request is still running.');
       return false;
@@ -161,7 +203,7 @@
             clean((error && error.message) || 'unknown error')) + '); nothing was written.');
         return false;
       }
-      tagRequest = await ask(objectId, names);
+      tagRequest = await ask(objectId, names, options);
     } finally {
       dialogBusy = false;
     }
@@ -170,6 +212,7 @@
       return false;
     }
     busy = true;
+    objectId = tagRequest.objectId;
     var survey = surveyOf(objectId);
     try {
       say('Tag: tagging ' + objectId + ' as "' + tagRequest.tag + '" (' + tagRequest.value + ') in the ' + survey + ' graph …');
@@ -179,7 +222,10 @@
         body: JSON.stringify(tagRequest)
       }, TIMEOUT_MS);
       if (body.ok !== true || body.objectId !== objectId || body.tag !== tagRequest.tag) throw new Error('Unexpected tag response');
-      say('Tag: ' + objectId + ' is now tagged "' + tagRequest.tag + '" (' + tagRequest.value + ') in the ' + body.survey +
+      var kinds = {ZTF: 'a ZTF object', DIA: 'an LSST DIA object', SS: 'an LSST Solar System object'};
+      say('Tag: ' + (body.objectCreated === true ? objectId + ' was not in the graph yet; Fink knows it as ' +
+          (kinds[body.finkKind] || 'an object') + ', so it was added. ' : '') +
+          objectId + ' is now tagged "' + tagRequest.tag + '" (' + tagRequest.value + ') in the ' + body.survey +
           ' graph' + (typeof body.site === 'string' && /^[A-Za-z0-9_.-]{1,40}$/.test(body.site) ? ' by the ' + body.site + ' server' : '') +
           ' (verified, ' + body.entries + (body.entries === 1 ? ' entry' : ' entries') +
           ' for this object). A read-only graph server may need a few minutes to show it.');
@@ -195,5 +241,5 @@
     }
   }
 
-  window.tagGraphState = {run: run, request: request};
+  window.tagGraphState = {run: run, runById: runById, request: request};
 })();

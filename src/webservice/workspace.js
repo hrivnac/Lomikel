@@ -56,7 +56,8 @@
     }
     // "Tag" is an action, not a pane: it never reaches the legacy loader.
     if (pane === 'tag') {
-      return url === 'tag' && window.tagGraphState ? window.tagGraphState.run() : false;
+      if (!window.tagGraphState) return false;
+      return url === 'tag' ? window.tagGraphState.run() : url === 'tagid' ? window.tagGraphState.runById() : false;
     }
     if (pane === 'plot' && url === 'lightcurve' && window.lightcurveGraphState) {
       return window.lightcurveGraphState.open();

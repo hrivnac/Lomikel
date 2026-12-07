@@ -43,13 +43,13 @@
 </div>
 <script type="text/javascript" src="StylesheetDefault.js"></script>
 <script type="text/javascript" src="Stylesheet.js?v=portal-link-2"></script>
-<script type="text/javascript" src="SurveyStylesheet.js?v=survey-colors-5"></script>
-<script type="text/javascript" src="GraphView.js?v=canonical-8"></script>
+<script type="text/javascript" src="SurveyStylesheet.js?v=survey-colors-6"></script>
+<script type="text/javascript" src="GraphView.js?v=canonical-9"></script>
 <script type="text/javascript" src="skyview-graph.js?v=longss-history-1"></script>
 <script type="text/javascript" src="lightcurve-graph.js?v=query-activity-1"></script>
 <script type="text/javascript" src="graph-table-origin.js?v=mixed-context-1"></script>
 <script type="text/javascript" src="cutouts-graph.js?v=ss-cutouts-1"></script>
-<script type="text/javascript" src="tag-graph.js?v=tag-dialog-4"></script>
+<script type="text/javascript" src="tag-graph.js?v=tag-dialog-5"></script>
 <script type="text/javascript" src="busy.js?v=busy-2"></script>
 <script>
   // Signal only after the controller and its graph wrappers execute.
