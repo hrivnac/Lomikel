@@ -33,12 +33,12 @@ import org.apache.hadoop.hbase.client.Result;
 import org.apache.hadoop.hbase.client.ResultScanner;
 import org.apache.hadoop.hbase.client.Scan;
 import org.apache.hadoop.hbase.util.Bytes;
-import org.apache.hadoop.hbase.filter.Filter;  
-import org.apache.hadoop.hbase.filter.FilterList;  
-import org.apache.hadoop.hbase.filter.SingleColumnValueFilter;  
-import org.apache.hadoop.hbase.filter.RandomRowFilter;  
-import org.apache.hadoop.hbase.filter.RowFilter;  
-import org.apache.hadoop.hbase.filter.PrefixFilter;  
+import org.apache.hadoop.hbase.filter.Filter;
+import org.apache.hadoop.hbase.filter.FilterList;
+import org.apache.hadoop.hbase.filter.SingleColumnValueFilter;
+import org.apache.hadoop.hbase.filter.RandomRowFilter;
+import org.apache.hadoop.hbase.filter.RowFilter;
+import org.apache.hadoop.hbase.filter.PrefixFilter;
 import org.apache.hadoop.hbase.filter.CompareFilter.CompareOp;
 import org.apache.hadoop.hbase.filter.BinaryPrefixComparator;
 import org.apache.hadoop.hbase.filter.BinaryComparator;
@@ -58,14 +58,14 @@ import static cds.healpix.VerticesAndPathComputer.LAT_INDEX;
 import joinery.DataFrame;
 
 // Java
-import java.util.List;  
-import java.util.ArrayList;  
+import java.util.List;
+import java.util.ArrayList;
 import java.util.Set;
-import java.util.SortedSet;  
-import java.util.TreeSet;  
-import java.util.Map;  
-import java.util.HashMap;  
-import java.util.TreeMap;  
+import java.util.SortedSet;
+import java.util.TreeSet;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.TreeMap;
 import java.util.NavigableMap;
 import java.io.IOException;
 import java.util.Date;
@@ -75,19 +75,19 @@ import java.util.Arrays;
 import org.apache.logging.log4j.Logger;
 import org.apache.logging.log4j.LogManager;
 
-/** <code>HBaseClient</code> connects to HBase. 
+/** <code>HBaseClient</code> connects to HBase.
   * @opt attributes
   * @opt operations
   * @opt types
   * @opt visibility
   * @author <a href="mailto:Julius.Hrivnac@cern.ch">J.Hrivnac</a> */
 public class HBaseClient extends Client<Table, HBaseSchema> {
-   
+
   // Lifecycle -----------------------------------------------------------------
-  
+
   /** Create and connect to HBase.
     * @param zookeepers The comma-separated list of zookeper ids.
-    * @param clientPort The client port. 
+    * @param clientPort The client port.
     * @throws LomikelException If anything goes wrong. */
   public HBaseClient(String zookeepers,
                      String clientPort) throws LomikelException {
@@ -103,48 +103,48 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       _conf.set("hbase.zookeeper.property.clientPort", clientPort);
       }
     try {
-      _connection = ConnectionFactory.createConnection(_conf); 
+      _connection = ConnectionFactory.createConnection(_conf);
       }
     catch (IOException e) {
       throw new LomikelException("Cannot create from " + _conf, e);
       }
     setSearchOperator("OR");
     }
-        
+
   /** Create and connect to HBase.
     * @param zookeepers The comma-separated list of zookeper ids.
-    * @param clientPort The client port. 
+    * @param clientPort The client port.
     * @throws LomikelException If anything goes wrong. */
   public HBaseClient(String zookeepers,
                      int    clientPort) throws LomikelException {
     this(zookeepers, String.valueOf(clientPort));
     }
-    
+
   /** Create and connect to HBase.
     * @param url The HBase url.
     * @throws LomikelException If anything goes wrong. */
   public HBaseClient(String url) throws LomikelException {
     this(url.replaceAll("http://", "").split(":")[0], url.replaceAll("http://", "").split(":")[1]);
     }
-        
+
   @Override
    public Table connect(String tableName) throws LomikelException {
      return connect(tableName, "");
      }
-             
+
   @Override
   public Table connect(String tableName,
                        String schemaName) throws LomikelException {
    return connect(tableName, schemaName, 0);
-   }  
-     
+   }
+
   @Override
   public Table connect(String tableName,
                        String schemaName,
                        int    timeout) throws LomikelException {
      return connect(tableName, schemaName, timeout, 0);
-     }     
-     
+     }
+
   @Override
   public Table connect(String tableName,
                        String schemaName,
@@ -157,9 +157,9 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       log.debug("\tglobal timeout = " + timeout);
       _conf.setInt("hbase.rpc.timeout",                   timeout);
       _conf.setInt("hbase.client.scanner.timeout.period", timeout);
-      _conf.setInt("hbase.client.operation.timeout",      timeout); 
+      _conf.setInt("hbase.client.operation.timeout",      timeout);
       _conf.setInt("zookeeper.session.timeout",           timeout);
-      _conf.setInt("hbase.client.pause",                  timeout); 
+      _conf.setInt("hbase.client.pause",                  timeout);
       }
     if (retries > 0) {
       log.debug("\tglobal retries = " + retries);
@@ -245,10 +245,11 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       }
     return tables;
     }
-    
+
   @Override
   public void close() {
     log.debug("Closing");
+    closeResultScanner();
     if (_table != null) {
       try {
         _table.close();
@@ -272,9 +273,9 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
         }
       }
     }
-    
+
   // Search --------------------------------------------------------------------
-                    
+
   /** Create new table.
     * @param tableName The name of new table.
     * @param families  The names of families.
@@ -284,8 +285,8 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
   public void create(String   tableName,
                      String[] families) throws IOException {
     setTableName(tableName);
-    Admin admin = _connection.getAdmin();      
-    TableDescriptorBuilder builder = TableDescriptorBuilder.newBuilder(TableName.valueOf(tableName()));  
+    Admin admin = _connection.getAdmin();
+    TableDescriptorBuilder builder = TableDescriptorBuilder.newBuilder(TableName.valueOf(tableName()));
     String familyName;
     int    familyVersions;
     for (String family : families) {
@@ -307,7 +308,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     admin.close();
     log.info("Created table " + tableName() + "(" + String.join(",", families) + ")");
     }
-              
+
   @Override
   public void delete(String key) {
     log.debug("Deleting for key: " + key);
@@ -338,8 +339,8 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     if (searchMsg.length() > 80) {
       searchMsg = searchMsg.substring(0, 80) + "...}";
       }
-    log.debug("Searching for key: " + key + 
-              ", search: " + searchMsg + 
+    log.debug("Searching for key: " + key +
+              ", search: " + searchMsg +
               ", filter: " + filter +
               ", interval: " + start + " ms - " + stop + " ms" +
               ", id/time: " + ifkey + "/" + iftime +
@@ -348,10 +349,11 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     if (stop == 0) {
       stop = System.currentTimeMillis();
       }
+    closeResultScanner();
     Map<String, Map<String, String>> results = new TreeMap<>();
     Map<String, String> result;
     String[] fc;
-    String family; 
+    String family;
     String column;
     String comparator;
     String value;
@@ -523,7 +525,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
           filterList = new FilterList(_operator, new MultiRowRangeFilter(lrr));
           }
         else  {
-          filterList = new FilterList(_operator, filters);  
+          filterList = new FilterList(_operator, filters);
           }
         scan.setFilter(filterList);
         }
@@ -534,14 +536,14 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
         }
       if (limit0 > 0) {
         scan.setLimit(limit0);
-        if (schema() != null) {
-          scan.setMaxResultSize(limit0 * schema().size());
-          }
+        // setMaxResultSize is measured in bytes, not rows or column count;
+        // leave HBase's configured byte budget unchanged.
         }
       // Reversed
       scan.setReversed(isReversed());
       log.debug("scan = " + scan);
       // Results
+      boolean scannerCompleted = false;
       try {
         _rs = table().getScanner(scan);
         int i = 0;
@@ -556,22 +558,43 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
             i++;
             }
           }
+        scannerCompleted = true;
         }
       catch (IOException e) {
         log.error("Cannot search", e);
         handleScanIOException(e);
         }
+      finally {
+        if (!scannerCompleted) closeResultScanner();
+        }
       }
     log.debug(results.size() + " results found in " + (System.currentTimeMillis() - time) + "ms");
     return results;
-    } 
+    }
 
   /** Preserve synchronous partial-result behavior; asynchronous clients may fail the scan. */
   protected void handleScanIOException(IOException failure) {
     // The synchronous scan API historically returns any rows already read.
     }
 
-  @Override 
+  /** Scan without retaining the raw ResultScanner after the returned rows are built.
+    * Use scan() instead when the caller needs resultScanner() afterwards. */
+  public Map<String, Map<String, String>> scanAndClose(String key,
+                                                       SearchMap searchMap,
+                                                       String filter,
+                                                       long start,
+                                                       long stop,
+                                                       boolean ifkey,
+                                                       boolean iftime) {
+    try {
+      return scan(key, searchMap, filter, start, stop, ifkey, iftime);
+      }
+    finally {
+      closeResultScanner();
+      }
+    }
+
+  @Override
   // TBD: refactor with scan
   public Map<String, Map<String, Map<Long, String>>> scan3D(String    key,
                                                             SearchMap searchMap,
@@ -587,8 +610,8 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     if (searchMsg.length() > 80) {
       searchMsg = searchMsg.substring(0, 80) + "...}";
       }
-    log.debug("Searching multiversion for key: " + key + 
-              ", search: " + searchMsg + 
+    log.debug("Searching multiversion for key: " + key +
+              ", search: " + searchMsg +
               ", filter: " + filter +
               ", interval: " + start + " ms - " + stop + " ms" +
               ", id/time: " + ifkey + "/" + iftime +
@@ -598,10 +621,11 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     if (stop == 0) {
       stop = time;
       }
+    closeResultScanner();
     Map<String, Map<String, Map<Long, String>>> results = new TreeMap<>();
     Map<String, Map<Long, String>> result;
     String[] fc;
-    String family; 
+    String family;
     String column;
     String comparator;
     String value;
@@ -772,7 +796,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
           filterList = new FilterList(_operator, new MultiRowRangeFilter(lrr));
           }
         else  {
-          filterList = new FilterList(_operator, filters);  
+          filterList = new FilterList(_operator, filters);
           }
         scan.setFilter(filterList);
         }
@@ -783,14 +807,14 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
         }
       if (limit0 > 0) {
         scan.setLimit(limit0);
-        if (schema() != null) {
-          scan.setMaxResultSize(limit0 * schema().size());
-          }
+        // setMaxResultSize is measured in bytes, not rows or column count;
+        // leave HBase's configured byte budget unchanged.
         }
       // Reversed
       scan.setReversed(isReversed());
       log.debug("scan = " + scan);
       // Results
+      boolean scannerCompleted = false;
       try {
         _rs = table().getScanner(scan);
         int i = 0;
@@ -804,15 +828,35 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
             i++;
             }
           }
+        scannerCompleted = true;
         }
       catch (IOException e) {
         log.error("Cannot search", e);
         }
+      finally {
+        if (!scannerCompleted) closeResultScanner();
+        }
       }
     log.debug(results.size() + " results found in " + (System.currentTimeMillis() - time) + "ms");
     return results;
-    }    
-    
+    }
+
+  /** Multiversion scan that releases the raw scanner before returning rows. */
+  public Map<String, Map<String, Map<Long, String>>> scan3DAndClose(String key,
+                                                                     SearchMap searchMap,
+                                                                     String filter,
+                                                                     long start,
+                                                                     long stop,
+                                                                     boolean ifkey,
+                                                                     boolean iftime) {
+    try {
+      return scan3D(key, searchMap, filter, start, stop, ifkey, iftime);
+      }
+    finally {
+      closeResultScanner();
+      }
+    }
+
   /** Add {@link Result} into result {@link Map}.
     * To be used with single-version results.
     * @param r       The {@link Result} to add.
@@ -982,12 +1026,12 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
             t.put(ts, DateTimeManagement.time2String(ts));
             }
           }
-        result.put("key:time", t);   
+        result.put("key:time", t);
         }
       }
     return true;
     }
-    
+
   /** Process results after each insertion of new result.
     * May be imlemented in subclasses or setup via {@link #setProcessor}.
     * @param results The {@link Map} of {@link Map}s of results as <tt>key-&t;{family:column-&gt;value}</tt>. */
@@ -996,13 +1040,13 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       _processor.processResults(results);
       }
     }
-   
+
   /** Set {@link HBaseProcessor}.
     * @param resultsProcessor The {@link HBaseProcessor} to set. */
   public void setProcessor(HBaseProcessor processor) {
     _processor = processor;
     }
-    
+
   /** Evaluate {@link Result} using registered formula.
     * @param r The {@link Result} to be evaluated. */
   private boolean evaluateResult(Result r) {
@@ -1027,7 +1071,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       return false;
       }
     }
-    
+
   /** Give n-dim scatter plot from multi-versioned columns,
     * associated by their timestamps.
     * @param rowkey   The rowkey to get the scatter for.
@@ -1044,7 +1088,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
                                     boolean skipAllNull) {
     return search3D(rowkey, null, columns, ifkey, iftime, skipAllNull);
     }
-  
+
   /** Give n-dim scatter plot from multi-versioned columns,
     * associated by their timestamps.
     * @param rowkey   The rowkey to get the scatter for.
@@ -1122,7 +1166,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
             }
           if (!skipAllNull || hasVal) {
             df.append(list);
-            }                    
+            }
           }
         }
       // automatic index
@@ -1135,7 +1179,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
           for (String column : columns.split(",")) {
             ys = result.get(column);
             if (ys != null && ys.containsKey(x.getKey())) {
-              list.add(schema().castColumn(column, ys.get(x.getKey())));           
+              list.add(schema().castColumn(column, ys.get(x.getKey())));
               hasVal = true;
               }
             else {
@@ -1166,7 +1210,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       }
     return df;
    }
-   
+
   /** Give the timeline for the column.
     * @param columnName The name of the column.
     * @param search   The search terms as <tt>family:column:value,...</tt>.
@@ -1176,7 +1220,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     *                 The default for key is <tt>prefix</tt>,
     *                 the default for columns is <tt>substring</tt>.
     *                 It can be <tt>null</tt>.
-    *                 All searches are executed as prefix searches.    
+    *                 All searches are executed as prefix searches.
     * @return         The {@link Set} of {@link Pair}s of timestamp-value. */
   public Set<Pair<String, String>> timeline(String columnName,
                                             String search) {
@@ -1185,7 +1229,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     Map<String, Map<String, String>> results = scan(null, search, columnName, 0, false, true);
     Pair<String, String> p;
     for (Map.Entry<String, Map<String, String>> entry : results.entrySet()) {
-      if (!entry.getKey().startsWith("schema")) { 
+      if (!entry.getKey().startsWith("schema")) {
         p = Pair.of(entry.getValue().get("key:time"),
                     entry.getValue().get(columnName));
         tl.add(p);
@@ -1193,13 +1237,13 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       }
     return tl;
     }
-    
+
   /** Give all recent values of the column.
     * Results are ordered by the row key, so evetual limits on results
     * number will be apllied to them and not to the time.
     * @param columnName     The name of the column.
     * @param prefixValue    The column value substring to search for.
-    * @param minutes        How far into the past it should search (in minutes). 
+    * @param minutes        How far into the past it should search (in minutes).
     * @param getValues      Whether to get column values or row keys.
     * @return               The {@link Set} of different values of that column. */
   public Set<String> latests(String  columnName,
@@ -1228,7 +1272,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     * <pre>
     * // a simple (Java) formula using HBase table columns and giving boolean value
     * client.setEvaluation("dec < 10");
-    * // an external function, should also specify a list of columns internally used by their function 
+    * // an external function, should also specify a list of columns internally used by their function
     * client.setEvaluation("isWithinGeoLimits(80, 85, -4.0, 0.0)", "ra,dec");
     * // standard scan is executed after an evaluation function set
     * client.scan(...);
@@ -1244,7 +1288,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       _evaluator.setVariables(variables);
       }
     }
-        
+
   /** Set formula to be used to filter rows.
     * @param formula The formula to be used to filter rows.
     *                The variables (column names) should appear without family names.
@@ -1270,7 +1314,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       log.error("Evaluator cannot be set", e);
       }
     }
-      
+
   /** Add a row into table.
     * @param key    The row key.
     * @param values The column values as family:column:value.
@@ -1282,7 +1326,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     String value;
     String[] w;
     for (String v : values) {
-      w = v.split(":");
+      w = v.split(":", 3); // family:column:value; preserve colons in the value
       value = w[2];
       if (schema() != null) {
         put.addColumn(Bytes.toBytes(w[0]), Bytes.toBytes(w[1]), schema().encode(w[0] +  ":" +  w[1], value).bytes());
@@ -1293,13 +1337,16 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       }
     table().put(put);
     }
-    
+
   /** Add rows into table in a batch.
     * @param rows   The {@link Map} rowkey -&gt; (family:column -&gt; value).
-    *               Use schema if defined.
+    *               Use schema if defined. Submitted in bounded chunks of 1000 rows;
+    *               a later IOException may follow earlier committed chunks.
     * @throws IOException If anything goes wrong. */
   public void put(Map<String, Map<String, String>> rows) throws IOException {
-    List<Put> puts = new ArrayList<Put>();
+    final int batchSize = 1000;
+    List<Put> puts = new ArrayList<>(batchSize);
+    HBaseSchema encodingSchema = schema();
     String key;
     Put put;
     String[] w;
@@ -1310,33 +1357,37 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       for (Map.Entry<String, String> cell : row.getValue().entrySet()) {
         w = cell.getKey().split(":");
         value  = cell.getValue();
-        if (schema() != null) {
-          put.addColumn(Bytes.toBytes(w[0]), Bytes.toBytes(w[1]), schema().encode(w[0] +  ":" +  w[1], value).bytes());
+        if (encodingSchema != null) {
+          put.addColumn(Bytes.toBytes(w[0]), Bytes.toBytes(w[1]), encodingSchema.encode(w[0] +  ":" +  w[1], value).bytes());
           }
         else {
           put.addColumn(Bytes.toBytes(w[0]), Bytes.toBytes(w[1]), Bytes.toBytes(value));
           }
         }
-      puts.add(put);  
+      puts.add(put);
+      if (puts.size() == batchSize) {
+        table().put(puts);
+        puts = new ArrayList<>(batchSize);
+        }
       }
-    table().put(puts);
+    if (!puts.isEmpty()) table().put(puts);
     }
-  
+
   // Aux -----------------------------------------------------------------------
-        
+
   /** Set the limit for the number of searched results (before eventual evaluation).
     * @param limit The limit for the number of searched esults. */
   public void setSearchLimit(int limit) {
     log.debug("Setting search limit " + limit);
     _limit0 = limit;
     }
-    
+
   /** Give the limit for the number of searched results (before eventual evaluation).
     * @retrun The limit for the number of searched esults. */
   public int searchLimit() {
     return _limit0;
     }
-    
+
   /** Set the AND/OR operator for prefix column search.
     * @param operator OR when contains OR, AND otherwise. */
   public void setSearchOperator(String operator) {
@@ -1348,7 +1399,7 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
       _operator = FilterList.Operator.MUST_PASS_ALL;
       }
     }
-    
+
   /** Set result timestamp format.
     * @param dateFormat The result timestamp format.
     *                  The default is the native HBase format (ms). */
@@ -1356,19 +1407,19 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     log.debug("Setting Date format " + dateFormat);
     _dateFormat = dateFormat;
     }
-    
+
  /** Give the table {@link BinaryDataRepository}.
     * @return The used {@link BinaryDataRepository}. */
   public BinaryDataRepository repository() {
     return _repository;
     }
-    
+
   /** Set the table {@link BinaryDataRepository}.
     * @param repository The used {@link BinaryDataRepository}. */
   public void setRepository(BinaryDataRepository repository) {
     _repository = repository;
     }
-       
+
   /** Increment <tt>byte[]</tt>.
     * @param value The origibal value.
     * @return      The incremented value. */
@@ -1397,32 +1448,32 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     }
 
   /** Set connection parameters.
-   * @param zookeepers The zookeepers to use. 
+   * @param zookeepers The zookeepers to use.
    * @param clientPort The client port to use. */
   protected void setup(String zookeepers,
                        String clientPort) {
     _zookeepers = zookeepers;
     _clientPort = clientPort;
     }
-    
+
   /** Give the used zookeepers.
     * @return The used zookeepers. */
   protected String zookeepers() {
     return _zookeepers;
     }
-    
+
   /** Give the used client port.
     * @return The used client port. */
   protected String clientPort() {
     return _clientPort;
     }
-    
+
   /** Specify if the search should return all results between stricy results.
     * @param isRange If the search should be considered as an inclusive range-search. */
   public void setRangeScan(boolean isRange) {
     _isRange = isRange;
     }
-    
+
   /** Tell if the search should return all results between stricy results.
     * @return If the search should be considered as an inclusive range-search. */
   public boolean isRangeScan() {
@@ -1436,14 +1487,14 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     _alwaysColumns = columns;
     log.debug("Setting always columns " + columns );
     }
-  
+
   /** Add columns to show in any case, regardless further filters.
     * @param columns The comma-separated list of columns to show in any case, regardless further filters. */
   public void addAlwaysColumns(String columns) {
     _alwaysColumns = mergeColumns(_alwaysColumns, columns);
     log.debug("Adding always columns " + columns + " => " + _alwaysColumns);
     }
-  
+
   /** Merge two comma-separated list of columns.
     * <tt>null</tt> or <tt>*</tt> in either input gives <tt>null</tt> (i.e. all)
     * on output.
@@ -1461,62 +1512,72 @@ public class HBaseClient extends Client<Table, HBaseSchema> {
     log.debug("Merging " + columns1 + " + " + columns2 + " => " + columns);
     return columns;
     }
-    
+
   /** Give the actual {@link ResultScanner}.
     * @return The actual {@link ResultScanner}
     *         after <tt>limit</tt> results already been read. */
   public ResultScanner resultScanner() {
     return _rs;
     }
-    
+
+  /** Release the borrowed scanner without closing the HBase table.
+    * Scan results remain usable until this call, the next scan, or close(). */
+  public void closeResultScanner() {
+    ResultScanner scanner = _rs;
+    _rs = null;
+    if (scanner != null) {
+      scanner.close();
+      }
+    }
+
   /** Give attached {@link HBaseEvaluator}.
     * @return The attached {@link HBaseEvaluator}. */
   public HBaseEvaluator evaluator() {
     return _evaluator;
     }
-   
+
   /** Give the date format string.
     * @return the date format string or <tt>null</tt>. */
   public String dateFormat() {
     return _dateFormat;
     }
- 
+
   /** Give the ${link Configuration}.
     * @return The ${link Configuration}. */
   public Configuration conf() {
     return _conf;
     }
-    
+
   private Table _table;
-  
+
   private Configuration _conf;
-  
+
   private Connection _connection;
-  
-  private ResultScanner _rs;              
-  
+
+  private ResultScanner _rs;
+
   private String _zookeepers;
-  
+
   private String _clientPort;
-   
+
   private boolean _isRange = false;
-  
+
   private String _alwaysColumns = "";
-  
+
   private int _limit0 = 0;
- 
+
   private String _dateFormat = null;
-  
+
   private FilterList.Operator _operator = FilterList.Operator.MUST_PASS_ALL;
-    
-  private BinaryDataRepository _repository = new BinaryDataRepository();  
+
+  private BinaryDataRepository _repository = new BinaryDataRepository();
 
   private HBaseEvaluator _evaluator;
-  
+
   private HBaseProcessor _processor;
-  
+
   private String _formula;
-  
+
   /** Logging . */
   private static Logger log = LogManager.getLogger(HBaseClient.class);
 

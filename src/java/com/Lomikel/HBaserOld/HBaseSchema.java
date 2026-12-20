@@ -1,4 +1,4 @@
-package com.Lomikel.HBaserNew;
+package com.Lomikel.HBaserOld;
 
 import com.Lomikel.DB.Schema;
 import com.Lomikel.DB.CellContent;
@@ -117,9 +117,6 @@ public class HBaseSchema extends Schema<ByteArray> {
         break;
       case "long":
         value = new CellContent(String.valueOf(Bytes.toLong(ev)));
-        break;
-      case "short":
-        value = new CellContent(String.valueOf(Bytes.toShort(ev)));
         break;
       case "fits":
         value = new CellContent(ev, CellContent.Type.FITS); // TBD: should disappear

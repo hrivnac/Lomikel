@@ -1,4 +1,4 @@
-package com.Lomikel.HBaserNew;
+package com.Lomikel.HBaserOld;
 
 // Java
 import java.util.Map;
@@ -19,7 +19,8 @@ public class BinaryDataRepository {
 
   /** Create. */
 	public BinaryDataRepository() {
-	  log.debug("Storing binary data in instance memory");
+	  log.debug("Storing binary data in static memory");
+	  _data = new HashMap<>();
 	  }
 
 	/** Cler the repository. */
@@ -60,7 +61,7 @@ public class BinaryDataRepository {
 	  return resultB.toString();
 	  }
 
-	private final Map<String, byte[]> _data = new HashMap<>();
+	private static Map<String, byte[]> _data;
 
   /** Logging . */
   private static Logger log = LogManager.getLogger(BinaryDataRepository.class);

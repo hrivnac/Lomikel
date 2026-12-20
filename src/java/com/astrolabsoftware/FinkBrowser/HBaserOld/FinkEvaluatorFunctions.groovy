@@ -1,4 +1,4 @@
-import com.astrolabsoftware.FinkBrowser.HBaserNew.FinkEvaluatorFunctions;
+import com.astrolabsoftware.FinkBrowser.HBaserOld.FinkEvaluatorFunctions;
 
 /** <code>EvaluatorFuctions</code> provide static functions available to
   * {@link Evaluator}. They interpreted within Evaluator process so that

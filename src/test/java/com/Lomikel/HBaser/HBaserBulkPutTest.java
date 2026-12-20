@@ -1,4 +1,4 @@
-package com.Lomikel.HBaserNew;
+package com.Lomikel.HBaser;
 
 import com.Lomikel.Utils.LomikelException;
 import java.io.IOException;
@@ -14,7 +14,7 @@ import org.apache.hadoop.hbase.util.Bytes;
 import sun.misc.Unsafe;
 
 /** Offline bounded HBase batch-write checks; no cluster contacted. */
-public class HBaserNewBulkPutTest {
+public class HBaserBulkPutTest {
   private static void require(boolean yes, String message) {
     if (!yes) throw new AssertionError(message);
   }
@@ -95,6 +95,6 @@ public class HBaserNewBulkPutTest {
     boundedWritesPreserveAllRows();
     failedBatchStopsFurtherWrites();
     singlePutKeepsColonsInValues();
-    System.out.println("HBaserNew bounded bulk put checks passed");
+    System.out.println("HBaser bounded bulk put checks passed");
   }
 }

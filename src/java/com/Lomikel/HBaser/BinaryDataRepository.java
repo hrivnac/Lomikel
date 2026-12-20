@@ -19,15 +19,14 @@ public class BinaryDataRepository {
 
   /** Create. */
 	public BinaryDataRepository() {
-	  log.debug("Storing binary data in static memory");
-	  _data = new HashMap<>();
+	  log.debug("Storing binary data in instance memory");
 	  }
-	  
+
 	/** Cler the repository. */
   public void clear() {
     _data.clear();
     }
-	  
+
   /** Put in a <tt>byte[]</tt> entry.
     * @param id       The entry id.
     * @param content  The entry content. */
@@ -35,21 +34,21 @@ public class BinaryDataRepository {
 	                byte[] content) {
 	  _data.put(id, content);
 	  }
-	  
+
 	/** Get a <tt>byte[]</tt> entry.
 	  * @param  id      The entry id.
     * @return content The entry content. */
 	public byte[] get(String id) {
 	  return _data.get(id);
 	  }
-	  
+
 	/** Get a <tt>byte[]</tt> entry, encoded in {@link Base64}.
 	  * @param  id      The entry id.
     * @return content The entry content, encoded in {@link Base64}. */
 	public String get64(String id) {
 	  return Base64.getEncoder().encodeToString(get(id));
 	  }
-	  
+
 	@Override
 	public String toString() {
 	  StringBuffer resultB = new StringBuffer("BinaryDataRepository(" + _data.size() + ") = {");
@@ -60,10 +59,10 @@ public class BinaryDataRepository {
 	  resultB.append("}");
 	  return resultB.toString();
 	  }
-	  
-	private static Map<String, byte[]> _data;
+
+	private final Map<String, byte[]> _data = new HashMap<>();
 
   /** Logging . */
   private static Logger log = LogManager.getLogger(BinaryDataRepository.class);
-    
+
   }

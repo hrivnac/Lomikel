@@ -48,18 +48,18 @@ public final class DBHBaseCallerTest {
 
   public static void main(String[] args) throws Exception {
     Map<String, String> columns = Map.of("r:reading", "double", "r:other", "double");
-    com.Lomikel.HBaser.HBaseClient oldClient = unconnected(com.Lomikel.HBaser.HBaseClient.class);
-    com.Lomikel.HBaser.HBaseSchema oldSchema = new com.Lomikel.HBaser.HBaseSchema("test", columns);
-    com.Lomikel.HBaser.HBaseEvaluator oldEvaluator = new com.Lomikel.HBaser.HBaseEvaluator(oldSchema);
+    com.Lomikel.HBaserOld.HBaseClient oldClient = unconnected(com.Lomikel.HBaserOld.HBaseClient.class);
+    com.Lomikel.HBaserOld.HBaseSchema oldSchema = new com.Lomikel.HBaserOld.HBaseSchema("test", columns);
+    com.Lomikel.HBaserOld.HBaseEvaluator oldEvaluator = new com.Lomikel.HBaserOld.HBaseEvaluator(oldSchema);
     oldEvaluator.setVariables("reading > 3");
     oldClient.setSchema(oldSchema);
     setField(oldClient, "_evaluator", oldEvaluator);
     setField(oldClient, "_formula", "reading > 3");
     checkRows(oldClient);
 
-    com.Lomikel.HBaserNew.HBaseClient newClient = unconnected(com.Lomikel.HBaserNew.HBaseClient.class);
-    com.Lomikel.HBaserNew.HBaseSchema newSchema = new com.Lomikel.HBaserNew.HBaseSchema("test", columns);
-    com.Lomikel.HBaserNew.HBaseEvaluator newEvaluator = new com.Lomikel.HBaserNew.HBaseEvaluator(newSchema);
+    com.Lomikel.HBaser.HBaseClient newClient = unconnected(com.Lomikel.HBaser.HBaseClient.class);
+    com.Lomikel.HBaser.HBaseSchema newSchema = new com.Lomikel.HBaser.HBaseSchema("test", columns);
+    com.Lomikel.HBaser.HBaseEvaluator newEvaluator = new com.Lomikel.HBaser.HBaseEvaluator(newSchema);
     newEvaluator.setVariables("reading > 3");
     newClient.setSchema(newSchema);
     setField(newClient, "_evaluator", newEvaluator);

@@ -1,4 +1,4 @@
-package com.astrolabsoftware.FinkBrowser.HBaserNew.Clusteriser;
+package com.astrolabsoftware.FinkBrowser.HBaserOld.Clusteriser;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.apache.commons.math3.linear.*;

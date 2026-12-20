@@ -1,4 +1,4 @@
-package com.Lomikel.HBaserNew;
+package com.Lomikel.HBaserOld;
 
 // HealPix
 import static cds.healpix.VerticesAndPathComputer.LON_INDEX;
@@ -6,8 +6,6 @@ import static cds.healpix.VerticesAndPathComputer.LAT_INDEX;
 
 // Java
 import java.util.Map;
-import java.util.TreeMap;
-import java.util.AbstractMap;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import java.util.concurrent.TimeUnit;
 
@@ -25,7 +23,7 @@ public class AsynchHBaseProcessor implements HBaseProcessor {
 
   /** Create and assigne {@link ConcurrentLinkedQueue}.
     * @param queue The {@link ConcurrentLinkedQueue} to be assigned. */
-  public AsynchHBaseProcessor(ConcurrentLinkedQueue<Map.Entry<String, Map<String, String>>> queue) {
+  public AsynchHBaseProcessor(ConcurrentLinkedQueue<Map<String, String>> queue) {
     _queue = queue;
     }
 
@@ -39,15 +37,9 @@ public class AsynchHBaseProcessor implements HBaseProcessor {
         isSchema = true;
         break;
         }
-      // Keep the row key separately so ifkey=false does not change row columns.
-      Map<String, String> row = new TreeMap<>(entry.getValue());
-      synchronized (_queue) {
-        if (!_cancelled) {
-          _queue.add(new AbstractMap.SimpleImmutableEntry<>(entry.getKey(), row));
-          }
-        }
+      _queue.add(entry.getValue());
       try {
-        while (!_cancelled && _queue.size() > _maxsize) {
+        while (_queue.size() > _maxsize) {
           log.debug("queue size = " + _queue.size() + " > " + _maxsize);
           TimeUnit.SECONDS.sleep(_waitSeconds);
           }
@@ -71,24 +63,7 @@ public class AsynchHBaseProcessor implements HBaseProcessor {
     _maxsize = maxsize;
     }
 
-  /** Stop accepting rows; clear any queued data atomically when requested. */
-  public void cancel(boolean keep) {
-    synchronized (_queue) {
-      _cancelled = true;
-      if (!keep) _queue.clear();
-      }
-    }
-
-  /** Re-enable processing for a new, admitted scan. */
-  public void reset() {
-    synchronized (_queue) {
-      _cancelled = false;
-      }
-    }
-
-  private ConcurrentLinkedQueue<Map.Entry<String, Map<String, String>>> _queue;
-
-  private volatile boolean _cancelled;
+  private ConcurrentLinkedQueue<Map<String, String>> _queue;
 
   private int _maxsize = 1000;
 
