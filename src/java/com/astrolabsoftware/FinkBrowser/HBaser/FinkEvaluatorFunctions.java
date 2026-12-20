@@ -12,8 +12,8 @@ import org.apache.logging.log4j.LogManager;
   * @opt visibility
   * @author <a href="mailto:Julius.Hrivnac@cern.ch">J.Hrivnac</a> */
 public class FinkEvaluatorFunctions {
-      
+
   /** Logging . */
   private static Logger log = LogManager.getLogger(FinkEvaluatorFunctions.class);
-                                                
+
   }

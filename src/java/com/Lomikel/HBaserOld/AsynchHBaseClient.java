@@ -1,4 +1,4 @@
-package com.Lomikel.HBaserNew;
+package com.Lomikel.HBaserOld;
 
 import com.Lomikel.Utils.LomikelException;
 
@@ -68,19 +68,15 @@ public class AsynchHBaseClient extends    HBaseClient
           log.debug("Scan args: key={}, search={}, filter={}, start={}, stop={}, ifkey={}, iftime={}",
                     _scanKey, _scanSearch, _scanFilter, _scanStart, _scanStop, _scanIfkey, _scanIftime);
           _scanning = true;
-          try {
-            setProcessor(_processor);
-            scan(_scanKey,
-                 _scanSearch,
-                 _scanFilter,
-                 _scanStart,
-                 _scanStop,
-                 _scanIfkey,
-                 _scanIftime);
-            }
-          finally {
-            setProcessor(null);
-            }
+          setProcessor(_processor);
+          scan(_scanKey,
+               _scanSearch,
+               _scanFilter,
+               _scanStart,
+               _scanStop,
+               _scanIfkey,
+               _scanIftime);
+          setProcessor(null);
           _doscan   = false;
           _scanning = false;
           }
@@ -129,51 +125,30 @@ public class AsynchHBaseClient extends    HBaseClient
     *                <tt>0</tt> means till now.
     * @param ifkey   Whether give also entries keys (as <tt>key:key</tt>).
     * @param iftime  Whether give also entries timestamps (as <tt>key:time</tt>). */
-  public synchronized void startScan(String  key,
+  public void startScan(String  key,
                         String  search,
                         String  filter,
                         long    start,
                         long    stop,
                         boolean ifkey,
                         boolean iftime) {
-    tryStartScan(key, search, filter, start, stop, ifkey, iftime, false);
-    }
-
-  /** Return the admitted scan's generation, or -1 when another scan owns the worker. */
-  private synchronized long tryStartScan(String key, String search, String filter,
-                                          long start, long stop, boolean ifkey, boolean iftime,
-                                          boolean requireEmptyQueue) {
-    if (_stopping && _thread != null && _thread.isAlive()) {
-      log.warn("Previous scan is still stopping; new request ignored");
-      return -1;
-      }
-    _stopping = false;
     if (_doscan == true || _scanning == true) {
       log.error("Already scanning, new request ignored");
-      return -1;
       }
-    if (requireEmptyQueue && !_queue.isEmpty()) {
-      log.warn("Timed scan rejected: previous rows have not been polled");
-      return -1;
+    else {
+      _scanKey    = key;
+      _scanSearch = search;
+      _scanFilter = filter;
+      _scanStart  = start;
+      _scanStop   = stop;
+      _scanIfkey  = ifkey;
+      _scanIftime = iftime;
+      _scanFailure = null;
+      _doscan     = true;
+      log.info("Scheduling asynchronous scan");
       }
-    if (_processor != null) _processor.reset();
-    _scanKey    = key;
-    _scanSearch = search;
-    _scanFilter = filter;
-    _scanStart  = start;
-    _scanStop   = stop;
-    _scanIfkey  = ifkey;
-    _scanIftime = iftime;
-    _scanFailure = null;
-    _doscan     = true;
-    _scanGeneration++;
-    log.info("Scheduling asynchronous scan");
-    if (_thread == null || !_thread.isAlive()) {
-      _thread = new Thread(this, "HBaserNew-async-scan");
-      _thread.setDaemon(true);
-      _thread.start();
-      }
-    return _scanGeneration;
+    _thread = new Thread(this);
+    _thread.start();
     }
 
   /** Start scan assynchronously. Present results as a <em>JSON</em> string.
@@ -249,48 +224,41 @@ public class AsynchHBaseClient extends    HBaseClient
                                                boolean iftime,
                                                int     timelimit) {
     log.info("Starting scan restricted to " + timelimit + "s");
-    // Only the admitted request may stop its worker. A rejected timed request
-    // must not interrupt a concurrent scan owned by another caller.
-    long generation = tryStartScan(key, search, filter, start, stop, ifkey, iftime, true);
-    if (generation < 0) {
-      throw new IllegalStateException("Timed scan requires an idle client with no unconsumed rows");
-      }
+    // run() will start scanning
+    startScan(key,
+              search,
+              filter,
+              start,
+              stop,
+              ifkey,
+              iftime);
     long endtime = timelimit + System.currentTimeMillis() / 1000;
     try {
-      try {
-        // wait for first result or stopping
-        while (size() == 0 && _doscan) {
+      // wait for first result or stopping
+      while (size() == 0 && _doscan) {
         //log.info("" + size() + " results received, " + (endtime - (System.currentTimeMillis() / 1000)) + "s to end");
         if (System.currentTimeMillis() / 1000 >= endtime) {
           log.warn("Scanning ended due to time limit");
           break;
           }
         Thread.sleep(_loopWait / 10);
-          }
-        // continue scanning till endtime or completion
-        while (scanning()) {
+        }
+      // continue scanning till endtime or completion
+      while (scanning()) {
         //log.info("" + size() + " results received, " + (endtime - (System.currentTimeMillis() / 1000)) + "s to end");
         if (System.currentTimeMillis() / 1000 >= endtime) {
           log.warn("Scanning ended due to time limit");
           break;
           }
         Thread.sleep(_loopWait);
-          }
-        }
-      catch (InterruptedException e) {
-        Thread.currentThread().interrupt();
-        log.warn("Scanning interrupted");
-        }
-      Exception failure = scanFailure();
-      if (failure != null) throw new IllegalStateException("Asynchronous scan failed", failure);
-      log.info(size() + " results accumulated");
-      return poll(size());
-      }
-    finally {
-      synchronized (this) {
-        if (_scanGeneration == generation) stop(true);
         }
       }
+   catch (InterruptedException e) {
+     log.warn("Scanning interrupted");
+     }
+   _thread.interrupt();
+   log.info(size() + " results accumulated");
+   return poll(size());
    }
 
   /** Give next result (if available).
@@ -303,7 +271,7 @@ public class AsynchHBaseClient extends    HBaseClient
     * @param n The number of requested results.
     * @return The available results. */
   public Map<String, Map<String, String>> poll(int n) {
-    Map.Entry<String, Map<String, String>> result;
+    Map<String, String> result;
     Map<String, Map<String, String>> results = new TreeMap<>();
     String key;
     if (n > size()) {
@@ -312,9 +280,8 @@ public class AsynchHBaseClient extends    HBaseClient
       }
     for (int i = 0; i < n; i++) {
       result = _queue.poll();
-      if (result == null) break;
-      key = result.getKey();
-      results.put(key, result.getValue());
+      key = result.get("key:key");
+      results.put(key, result);
       }
     return results;
     }
@@ -363,27 +330,21 @@ public class AsynchHBaseClient extends    HBaseClient
   /** Stop the scanning.
     * @param keep Whether to keep already accumulated results,
     *             or to remove them. */
-  public synchronized void stop(boolean keep) {
+  public void stop(boolean keep) {
     log.info("Stopping scan");
-    if (_processor != null) _processor.cancel(keep);
-    _doscan = false;
-    if (_thread != null) {
-      _stopping = _thread.isAlive();
-      _thread.interrupt();
-      }
-    // The worker clears _scanning on exit; keep it set while it may still run.
+    _thread.interrupt();
+    _scanning = false;
     if (!keep) {
       log.info("\tand removing remaining results");
+      _queue.clear();
       }
     }
 
-  protected ConcurrentLinkedQueue<Map.Entry<String, Map<String, String>>> _queue = new ConcurrentLinkedQueue<>();
+  protected ConcurrentLinkedQueue<Map<String, String>> _queue = new ConcurrentLinkedQueue<>();
 
   protected AsynchHBaseProcessor _processor = new AsynchHBaseProcessor(_queue);
 
   private Thread _thread;
-  private long _scanGeneration;
-  private volatile boolean _stopping;
 
   protected String  _scanKey;
   protected String  _scanSearch;

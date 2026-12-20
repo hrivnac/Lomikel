@@ -20,7 +20,7 @@ import org.apache.logging.log4j.LogManager;
   * @opt visibility
   * @author <a href="mailto:Julius.Hrivnac@cern.ch">J.Hrivnac</a> */
 public class ClusterFinder {
-  
+
   public static void main(String[] args) throws IOException {
     ClusterFinder finder = new ClusterFinder("/tmp/scaler_params.json",
                                              "/tmp/pca_params.json",
@@ -49,7 +49,7 @@ public class ClusterFinder {
     loadPCAParams(pcaUrl);
     loadClusterCenters(clustersUrl);
     }
-  
+
   private void loadScalerParams(String filePath) throws IOException {
     ObjectMapper objectMapper = new ObjectMapper();
     ScalerParams params = objectMapper.readValue(new File(filePath), ScalerParams.class);
@@ -57,7 +57,7 @@ public class ClusterFinder {
     _std = params.std;
     log.debug("Scaler: " + _mean.length);
     }
-  
+
   private void loadPCAParams(String filePath) throws IOException {
     ObjectMapper objectMapper = new ObjectMapper();
     PCAParams params = objectMapper.readValue(new File(filePath), PCAParams.class);
@@ -65,13 +65,13 @@ public class ClusterFinder {
     _explainedVariance = params.explained_variance;
     log.debug("PCA Components: " + _pcaComponents.getColumnDimension() + " * " + _pcaComponents.getRowDimension());
     }
-    
+
   private void loadClusterCenters(String filePath) throws IOException {
     ObjectMapper objectMapper = new ObjectMapper();
     _clusterCenters = new Array2DRowRealMatrix(objectMapper.readValue(new File(filePath), double[][].class));
     log.debug("Cluster Centers: " + _clusterCenters.getColumnDimension() + " * " + _clusterCenters.getRowDimension());
-    }    
-    
+    }
+
   private void loadScalerParams(URL url) throws IOException {
     ObjectMapper objectMapper = new ObjectMapper();
     ScalerParams params = objectMapper.readValue(url, ScalerParams.class);
@@ -79,7 +79,7 @@ public class ClusterFinder {
     _std = params.std;
     log.debug("Scaler: " + _mean.length);
     }
-  
+
   private void loadPCAParams(URL url) throws IOException {
     ObjectMapper objectMapper = new ObjectMapper();
     PCAParams params = objectMapper.readValue(url, PCAParams.class);
@@ -87,12 +87,12 @@ public class ClusterFinder {
     _explainedVariance = params.explained_variance;
     log.debug("PCA Components: " + _pcaComponents.getColumnDimension() + " * " + _pcaComponents.getRowDimension());
     }
-    
+
   private void loadClusterCenters(URL url) throws IOException {
     ObjectMapper objectMapper = new ObjectMapper();
     _clusterCenters = new Array2DRowRealMatrix(objectMapper.readValue(url, double[][].class));
     log.debug("Cluster Centers: " + _clusterCenters.getColumnDimension() + " * " + _clusterCenters.getRowDimension());
-    }    
+    }
 
   private double[] standardize(double[] input) {
     double[] standardized = new double[input.length];
@@ -107,14 +107,14 @@ public class ClusterFinder {
     log.debug("Standardized: " + standardized.length);
     return standardized;
     }
-  
+
   private double[] applyPCA(double[] standardizedInput) {
     RealVector inputVector = new ArrayRealVector(standardizedInput);
     RealVector transformed = _pcaComponents.transpose().operate(inputVector);
     log.debug("PCA Transformed: " + transformed.getDimension());
     return transformed.toArray();
     }
-  
+
   /** Find the closest cluster from the transformed data.
     * @param  transformedData The transformed input data.
     * @return                 The (number of) the closest cluster.
@@ -145,7 +145,7 @@ public class ClusterFinder {
       }
     return -1;
     }
-  
+
   /** Transform provided data array and find the closest cluster.
     * @param  inputData The original input data.
     * @return           The (number of) the closest cluster.
@@ -155,7 +155,7 @@ public class ClusterFinder {
     double[] pcaTransformed = applyPCA(standardized);
     return findClosestCluster(pcaTransformed);
     }
-    
+
   /** Set the minimal separation quotient.
     * @param separation The minimal separation quotient.
     *                   The ration between distance to closest and second closest
@@ -165,20 +165,20 @@ public class ClusterFinder {
   private static void setSeparation(double separation) {
     _separation = separation;
     }
-  
-  private static double _separation = 0.5;  
-    
+
+  private static double _separation = 0.5;
+
   private double[] _mean;
-  
+
   private double[] _std;
-  
+
   private RealMatrix _pcaComponents;
-  
+
   private double[] _explainedVariance;
-  
+
   private RealMatrix _clusterCenters;
-    
+
   /** Logging . */
   private static Logger log = LogManager.getLogger(ClusterFinder.class);
-  
+
   }

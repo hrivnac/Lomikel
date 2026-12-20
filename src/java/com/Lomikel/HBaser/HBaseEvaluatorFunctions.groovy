@@ -10,12 +10,12 @@ import com.Lomikel.HBaser.HBaseEvaluatorFunctions;
   * @opt types
   * @opt visibility
   * @author <a href="mailto:Julius.Hrivnac@cern.ch">J.Hrivnac</a> */
-  
+
 /** Do-nothing Demo. */
 boolean demo() {
   return HBaseEvaluatorFunctions.demo();
   }
-   
+
 /** Evaluate, if <tt>ra,dec</tt> are within specified limits.
   * @param raMin  The minimal value of <tt>ra</tt> (in deg).
   * @param raMax  The maximal value of <tt>ra</tt> (in deg).
@@ -39,6 +39,3 @@ boolean isNear(double ra0,
                double delta) {
   return HBaseEvaluatorFunctions.isNear(ra, dec, ra0, dec0, delta);
   }
-
-
-  

@@ -13,8 +13,8 @@ Repository: https://github.com/hrivnac/Lomikel
 | Path | Content |
 |---|---|
 | `ant/` | Build: `build.xml`, site property files, `setup.sh`, notes |
-| `src/java/com/Lomikel/` | Core Java (`Apps`, `DB`, `HBaser`, `HBaserNew`, `Januser`, `ElasticSearcher`, `Parquet`, `Py4J`, `GroovyServer`, `WebService`, `Utils`, …) |
-| `src/java/com/astrolabsoftware/FinkBrowser/` | Fink-specific Java |
+| `src/java/com/Lomikel/` | Core Java (`Apps`, `DB`, `HBaser` (default), `HBaserOld` (legacy), `Januser`, `ElasticSearcher`, `Parquet`, `Py4J`, `GroovyServer`, `WebService`, `Utils`, …) |
+| `src/java/com/astrolabsoftware/FinkBrowser/` | Fink-specific Java, including matching `HBaser` and `HBaserOld` clients |
 | `src/groovy/` | Groovy sources (compiled into the same JAR) |
 | `src/gremlin/` | Gremlin console/server scripts (schema, indexes, start/stop) |
 | `src/webservice/` | FinkBrowser WAR content (JSP, JS, CSS); standalone apps in `AlertsView/`, `LightCurveView/`, `ClassificationView/` |

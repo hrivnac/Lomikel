@@ -1,4 +1,4 @@
-package com.astrolabsoftware.FinkBrowser.HBaserNew.Clusteriser;
+package com.astrolabsoftware.FinkBrowser.HBaser.Clusteriser;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.nio.file.Files;

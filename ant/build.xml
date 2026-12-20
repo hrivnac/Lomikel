@@ -1198,7 +1198,8 @@
       <group title="DB"                 packages="com.Lomikel.DB*"/>
       <group title="Parquet"            packages="com.Lomikel.Parquet*"/>
       <group title="Hadooper"           packages="com.Lomikel.Hadooper*"/>
-      <group title="HBaser"             packages="com.Lomikel.HBaser*"/>
+      <group title="HBaser"             packages="com.Lomikel.HBaser"/>
+      <group title="HBaser (legacy)"    packages="com.Lomikel.HBaserOld"/>
       <group title="Januser"            packages="com.Lomikel.Januser*"/>
       <group title="ElasticSearcher"    packages="com.Lomikel.ElasticSearcher*"/>
       <group title="Livyser"            packages="com.Lomikel.Livyser*"/>
@@ -1211,7 +1212,8 @@
       <group title="WebService"         packages="com.Lomikel.WebService*"/>
       <group title="Fink Avro"          packages="com.astrolabsoftware.FinkBrowser.Avro*"/>
       <group title="Fink Parquet"       packages="com.astrolabsoftware.FinkBrowser.Parquet*"/>
-      <group title="Fink HBaser"        packages="com.astrolabsoftware.FinkBrowser.HBaser*"/>
+      <group title="Fink HBaser"        packages="com.astrolabsoftware.FinkBrowser.HBaser"/>
+      <group title="Fink HBaser (legacy)" packages="com.astrolabsoftware.FinkBrowser.HBaserOld*"/>
       <group title="Fink Clusteriser"   packages="com.astrolabsoftware.FinkBrowser.HBaser.Clusteriser*"/>
       <group title="Fink Januser"       packages="com.astrolabsoftware.FinkBrowser.Januser*"/>
       <group title="Fink Portal Client" packages="com.astrolabsoftware.FinkBrowser.FinkPortalClient*"/>

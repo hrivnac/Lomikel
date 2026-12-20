@@ -25,7 +25,7 @@ import org.apache.logging.log4j.LogManager;
   * @author <a href="mailto:Julius.Hrivnac@cern.ch">J.Hrivnac</a> */
 // TBD: handle all types
 public class HBaseSchema extends Schema<ByteArray> {
-  
+
   /** Set overall schema.
     * @param schemaName The name of the schema to set.
     * @param schemaMap  The schema to set. */
@@ -40,12 +40,12 @@ public class HBaseSchema extends Schema<ByteArray> {
     * @return              The decoded value.
     *                      Binary values are decoded as <tt>*binary*</tt>,
     *                      or showing their MIME-type, when known.
-    *                      Unknown types are decoded as strings. */        
+    *                      Unknown types are decoded as strings. */
   public String decode(String column,
                        byte[] encodedValue) {
     return decode(column, new ByteArray(encodedValue));
     }
-    
+
   @Override
   public String decode(String    column,
                        ByteArray encodedValue) {
@@ -56,28 +56,28 @@ public class HBaseSchema extends Schema<ByteArray> {
       type = "string";
       }
     switch (type) {
-      case "float": 
+      case "float":
         value = String.valueOf(Bytes.toFloat(ev));
         break;
-      case "double": 
+      case "double":
         value = String.valueOf(Bytes.toDouble(ev));
         break;
-      case "integer": 
+      case "integer":
         value = String.valueOf(Bytes.toInt(ev));
         break;
-      case "long": 
+      case "long":
         value = String.valueOf(Bytes.toLong(ev));
         break;
-      case "short": 
+      case "short":
         value = String.valueOf(Bytes.toShort(ev));
         break;
-      case "fits": 
+      case "fits":
         value = "*fits*";
         break;
-      case "fits/image": 
+      case "fits/image":
         value = "*fits*";
         break;
-      case "binary": 
+      case "binary":
         value = "*binary*";
         break;
       default: // includes "string"
@@ -85,7 +85,7 @@ public class HBaseSchema extends Schema<ByteArray> {
       }
     return value;
     }
-    
+
   /** Decode the column value to {@link CellContent}..
     * @param  column       The column to decode.
     * @param  encodedValue The encoded value.
@@ -95,7 +95,7 @@ public class HBaseSchema extends Schema<ByteArray> {
                                     byte[] encodedValue) {
     return decode2Content(column, new ByteArray(encodedValue));
     }
-    
+
   @Override
   public CellContent decode2Content(String    column,
                                     ByteArray encodedValue) {
@@ -106,17 +106,20 @@ public class HBaseSchema extends Schema<ByteArray> {
       type = "string";
       }
     switch (type) {
-      case "float": 
+      case "float":
         value = new CellContent(String.valueOf(Bytes.toFloat(ev)));
         break;
-      case "double": 
+      case "double":
         value = new CellContent(String.valueOf(Bytes.toDouble(ev)));
         break;
-      case "integer": 
+      case "integer":
         value = new CellContent(String.valueOf(Bytes.toInt(ev)));
         break;
-      case "long": 
+      case "long":
         value = new CellContent(String.valueOf(Bytes.toLong(ev)));
+        break;
+      case "short":
+        value = new CellContent(String.valueOf(Bytes.toShort(ev)));
         break;
       case "fits":
         value = new CellContent(ev, CellContent.Type.FITS); // TBD: should disappear
@@ -132,7 +135,7 @@ public class HBaseSchema extends Schema<ByteArray> {
       }
     return value;
     }
-    
+
   @Override
   public ByteArray encode(String column,
                           String decodedValue) {
@@ -142,28 +145,28 @@ public class HBaseSchema extends Schema<ByteArray> {
       type = "string";
       }
     switch (type) {
-      case "float": 
+      case "float":
         value = Bytes.toBytes(Float.parseFloat(decodedValue));
         break;
-      case "double": 
+      case "double":
         value = Bytes.toBytes(Double.parseDouble(decodedValue));
         break;
-      case "integer": 
+      case "integer":
         value = Bytes.toBytes(Integer.parseInt(decodedValue));
         break;
-      case "long": 
+      case "long":
         value = Bytes.toBytes(Long.parseLong(decodedValue));
         break;
-      case "short": 
+      case "short":
         value = Bytes.toBytes(Short.parseShort(decodedValue));
         break;
-      case "fits": 
+      case "fits":
         value  = new byte[0]; // TBD: should disappear
         break;
-      case "fits/image": 
+      case "fits/image":
         value  = new byte[0];
         break;
-      case "binary": 
+      case "binary":
         value  = new byte[0]; // TBD: should disappear
         break;
       default: // includes "string"
@@ -171,7 +174,7 @@ public class HBaseSchema extends Schema<ByteArray> {
       }
     return new ByteArray(value);
     }
-        
+
   /** Strip families from column names.
     * @return The {@link HBaseSchema} without family names. */
   public HBaseSchema simpleSchema() {
@@ -180,8 +183,8 @@ public class HBaseSchema extends Schema<ByteArray> {
       newMap.put(entry.getKey().split(":")[1], entry.getValue());
       }
     return new HBaseSchema(name(), newMap);
-    }  
-    
+    }
+
   /** Omit SQL uncompatible columns (containing forbidden charachters).
     * @return The SQL compatible {@link HBaseSchema}. */
   public HBaseSchema sqlCompatibleSchema() {
@@ -195,8 +198,8 @@ public class HBaseSchema extends Schema<ByteArray> {
         }
       }
     return new HBaseSchema(name(), newMap);
-    }    
-           
+    }
+
   /** Give SQL table creation command for this schema.
     * @param tableName The name of created SQL table.
     * @return          The SQL table creation command for this schema. */
@@ -212,7 +215,7 @@ public class HBaseSchema extends Schema<ByteArray> {
     sql += ");";
     return sql;
     }
-     
+
   @Override
   public String toString() {
     return "HBase" + super.toString();

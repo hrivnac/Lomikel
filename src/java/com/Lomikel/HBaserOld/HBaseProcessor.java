@@ -1,4 +1,4 @@
-package com.Lomikel.HBaserNew;
+package com.Lomikel.HBaserOld;
 
 // Java
 import java.util.Map;

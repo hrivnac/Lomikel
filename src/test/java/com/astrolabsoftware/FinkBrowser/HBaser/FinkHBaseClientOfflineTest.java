@@ -1,8 +1,8 @@
-package com.astrolabsoftware.FinkBrowser.HBaserNew;
+package com.astrolabsoftware.FinkBrowser.HBaser;
 
 import cds.healpix.Healpix;
-import com.Lomikel.HBaserNew.HBaseClient;
-import com.Lomikel.HBaserNew.HBaseSchema;
+import com.Lomikel.HBaser.HBaseClient;
+import com.Lomikel.HBaser.HBaseSchema;
 import com.Lomikel.Utils.LomikelException;
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -201,7 +201,7 @@ public class FinkHBaseClientOfflineTest {
   }
 
   public static void main(String[] args) throws Exception {
-    require(FinkHBaseClient.class.getSuperclass() == com.Lomikel.HBaserNew.HBaseSQLClient.class,
+    require(FinkHBaseClient.class.getSuperclass() == com.Lomikel.HBaser.HBaseSQLClient.class,
             "new Fink client must inherit from new Lomikel HBase client");
     require(FinkHBaseClient.class.getMethod("assembleCurves", HBaseClient.class,
             String.class, String.class, String.class) != null,

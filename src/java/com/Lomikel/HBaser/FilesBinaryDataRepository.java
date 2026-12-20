@@ -4,11 +4,14 @@ import com.Lomikel.Utils.Info;
 
 // Java
 import java.io.File;
-import java.io.FileOutputStream;
-import java.io.FileInputStream;
-import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.FileNotFoundException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.LinkOption;
+import java.nio.file.Path;
+import java.nio.file.StandardOpenOption;
 
 // Log4J
 import org.apache.logging.log4j.Logger;
@@ -37,23 +40,23 @@ public class FilesBinaryDataRepository extends BinaryDataRepository {
 	public FilesBinaryDataRepository() {
     this(null);
 	  }
-	  
+
 	/** Cler the repository. */
   public void clear() {
     // TBD
     }
-	  
+
   /** Put in a <tt>byte[]</tt> entry.
     * @param id       The entry id.
     * @param content  The entry content. */
 	public void put(String id,
 	                byte[] content) {
+    Path file = entryPath(id);
 	  try {
-	    File file = new File(_repdir + "/" + id);
-      //file.deleteOnExit();      
-      FileOutputStream fos = new FileOutputStream(file);
-      fos.write(content);
-      fos.close();	
+      try (OutputStream output = Files.newOutputStream(file, StandardOpenOption.CREATE,
+             StandardOpenOption.TRUNCATE_EXISTING, LinkOption.NOFOLLOW_LINKS)) {
+        output.write(content);
+        }
       }
     catch (FileNotFoundException e) {
       log.error("Cannot find file " + _repdir + "/" + id, e);
@@ -62,17 +65,17 @@ public class FilesBinaryDataRepository extends BinaryDataRepository {
       log.error("Cannot write into file " + _repdir + "/" + id);
       }
 	  }
-	  
+
 	/** Get a <tt>byte[]</tt> entry.
 	  * @param  id      The entry id.
     * @return content The entry content. */
 	public byte[] get(String id) {
 	  byte[] bytes =  null;
+    Path file = entryPath(id);
 	  try {
-	    File file = new File(_repdir + "/" + id);
-	    bytes = new byte[(int)file.length()];
-      DataInputStream dis = new DataInputStream(new FileInputStream(file));
-      dis.readFully(bytes);
+      try (InputStream input = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS)) {
+        bytes = input.readAllBytes();
+        }
       }
     catch (FileNotFoundException e) {
       log.error("Cannot find file " + _repdir + "/" + id, e);
@@ -82,18 +85,26 @@ public class FilesBinaryDataRepository extends BinaryDataRepository {
       }
 	  return bytes;
 	  }
-	  
+
+  private Path entryPath(String id) {
+    if (id == null || id.isEmpty() || id.equals(".") || id.equals("..") ||
+        id.indexOf('/') >= 0 || id.indexOf('\\') >= 0 || id.indexOf('\0') >= 0) {
+      throw new IllegalArgumentException("Invalid binary data ID");
+      }
+    return Path.of(_repdir).resolve(id);
+    }
+
 	@Override
 	public String toString() {
 	  // TBD
 	  return "TBD";
 	  }
-	  
+
 	private static String REPDIR = Info.tmp() +"/HBaseClientBinaryDataRepository";
-	  
+
 	private String _repdir = REPDIR;
 
   /** Logging . */
   private static Logger log = LogManager.getLogger(FilesBinaryDataRepository.class);
-    
+
   }

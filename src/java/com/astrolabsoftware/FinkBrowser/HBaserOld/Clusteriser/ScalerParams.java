@@ -1,4 +1,4 @@
-package com.astrolabsoftware.FinkBrowser.HBaserNew.Clusteriser;
+package com.astrolabsoftware.FinkBrowser.HBaserOld.Clusteriser;
 
 public class ScalerParams {
   public double[] mean;

@@ -1,4 +1,4 @@
-import com.Lomikel.HBaserNew.HBaseEvaluatorFunctions;
+import com.Lomikel.HBaserOld.HBaseEvaluatorFunctions;
 
 /** <code>HBaseEvaluatorFuctions</code> provide static functions available to
   * {@link HBaseEvaluator}. They interpreted within Evaluator process so that

@@ -1,4 +1,4 @@
-package com.Lomikel.HBaserNew;
+package com.Lomikel.HBaser;
 
 import com.Lomikel.Utils.LomikelException;
 import java.lang.reflect.Field;
@@ -11,8 +11,8 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import sun.misc.Unsafe;
 
-/** Offline regression checks for the isolated HBaserNew package. */
-public class HBaserNewRegressionTest {
+/** Offline regression checks for the default HBaser package. */
+public class HBaserRegressionTest {
   private static void require(boolean condition, String message) {
     if (!condition) throw new AssertionError(message);
   }
@@ -26,7 +26,7 @@ public class HBaserNewRegressionTest {
   }
 
   private static void repositoryContainsWrites() throws Exception {
-    Path root = Files.createTempDirectory("hbasernew-repository-");
+    Path root = Files.createTempDirectory("hbaser-repository-");
     try {
       Path dir = root.resolve("store");
       FilesBinaryDataRepository repo = new FilesBinaryDataRepository(dir.toString());
@@ -287,6 +287,6 @@ public class HBaserNewRegressionTest {
     stopRetainingOverfullQueueTerminatesWorker();
     failureIsPublishedBeforeCompletion();
     repositoriesHaveSeparateMemory();
-    System.out.println("HBaserNew offline regression checks passed");
+    System.out.println("HBaser offline regression checks passed");
   }
 }

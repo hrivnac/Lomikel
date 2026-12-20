@@ -18,12 +18,12 @@ import org.apache.logging.log4j.LogManager;
   * @opt visibility
   * @author <a href="mailto:Julius.Hrivnac@cern.ch">J.Hrivnac</a> */
 public class HBaseEvaluatorFunctions {
-    
+
   /** Do-nothing Demo */
   public static boolean demo() {
     return true;
     }
-    
+
   /** Evaluate, if <tt>ra,dec</tt> are within specified limits.
     * Usage:
     * <tt>isWithinGeoLimits(raMin, raMax, decMin decMax)</tt>
@@ -45,7 +45,7 @@ public class HBaseEvaluatorFunctions {
            dec > decMin &&
            dec < decMax;
     }
- 
+
   /** Evaluate, if <tt>ra,dec</tt> are within specified angular from concrete direction.
     * Usage:
     * <tt>isNear(ra0, dec0, delta)</tt>
@@ -68,8 +68,8 @@ public class HBaseEvaluatorFunctions {
     double d = Vector3D.angle(v0, v);
     return d < delta * Math.PI / 180.0;
     }
-      
+
   /** Logging . */
   private static Logger log = LogManager.getLogger(HBaseEvaluatorFunctions.class);
-                                                
+
   }

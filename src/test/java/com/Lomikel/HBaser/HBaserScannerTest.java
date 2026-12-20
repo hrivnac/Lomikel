@@ -1,4 +1,4 @@
-package com.Lomikel.HBaserNew;
+package com.Lomikel.HBaser;
 
 import com.Lomikel.DB.SearchMap;
 import com.Lomikel.Utils.LomikelException;
@@ -15,7 +15,7 @@ import org.apache.hadoop.hbase.client.Table;
 import sun.misc.Unsafe;
 
 /** Offline scanner ownership and scan-configuration checks. No HBase connection. */
-public class HBaserNewScannerTest {
+public class HBaserScannerTest {
   private static void require(boolean yes, String message) {
     if (!yes) throw new AssertionError(message);
   }
@@ -130,6 +130,6 @@ public class HBaserNewScannerTest {
     resultsOnlyScanClosesScannerImmediately();
     rowLimitDoesNotSetTinyByteLimit();
     multiversionResultsOnlyClosesScanner();
-    System.out.println("HBaserNew scanner lifecycle checks passed");
+    System.out.println("HBaser scanner lifecycle checks passed");
   }
 }

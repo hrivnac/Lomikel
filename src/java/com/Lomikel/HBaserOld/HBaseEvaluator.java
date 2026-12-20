@@ -1,4 +1,4 @@
-package com.Lomikel.HBaserNew;
+package com.Lomikel.HBaserOld;
 
 import com.Lomikel.Utils.LomikelException;
 import com.Lomikel.DB.GroovyEvaluator;
@@ -21,8 +21,8 @@ public class HBaseEvaluator extends GroovyEvaluator {
   public HBaseEvaluator(HBaseSchema schema) throws LomikelException {
     super(schema);
     log.info("\tas HBaseEvaluator");
-    setEvaluatorFunctions("com.Lomikel.HBaserNew.HBaseEvaluatorFunctions", "com/Lomikel/HBaserNew/HBaseEvaluatorFunctions.groovy");
-    setEvaluatorFunctions(null, "com/Lomikel/HBaser/HBaseColumnsProcessor.groovy");
+    setEvaluatorFunctions("com.Lomikel.HBaserOld.HBaseEvaluatorFunctions", "com/Lomikel/HBaserOld/HBaseEvaluatorFunctions.groovy");
+    setEvaluatorFunctions(null, "com/Lomikel/HBaserOld/HBaseColumnsProcessor.groovy");
     }
 
   @Override
