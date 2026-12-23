@@ -648,6 +648,16 @@ public class SmallHttpClient {
                                         .setSocketTimeout(           _timeout * 1000)
                                         .build();                                       
     CloseableHttpClient httpClient = HttpClients.custom()
+        // Never replay an explicit Authorization header to a redirect target.
+        .setRedirectStrategy(new org.apache.http.impl.client.DefaultRedirectStrategy() {
+          @Override
+          public boolean isRedirected(org.apache.http.HttpRequest request,
+                                      org.apache.http.HttpResponse response,
+                                      org.apache.http.protocol.HttpContext context)
+              throws org.apache.http.ProtocolException {
+            return !request.containsHeader("Authorization") && super.isRedirected(request, response, context);
+            }
+          })
                                                 .setDefaultRequestConfig(config)
                                                 .setSSLSocketFactory(sslsf)
                                                 .setConnectionManager(connectionManager)

@@ -38,14 +38,38 @@ public class ESClient {
   /** Create and connect to <em>ElasticSearch</em> server.
     * @param url The <em>ElasticSearch</em> server. */
   public ESClient(String url) {
-    log.info("Connection to " + url);
-    _url = url;
-    if (_auth == null) {
-      _auth = new HashMap<>();
-      _auth.put("Authorization", "Basic " + Base64.getEncoder().encodeToString(CREDENTIALS.getBytes(StandardCharsets.UTF_8)));
+    String user = System.getenv("FINK_ES_USER");
+    String password = System.getenv("FINK_ES_PASSWORD");
+    _auth = new HashMap<>();
+    if (user != null || password != null) {
+      if (user == null || user.isEmpty() || user.contains(":") || password == null || password.isEmpty()) {
+        throw new IllegalArgumentException("Set both FINK_ES_USER and FINK_ES_PASSWORD");
+        }
+      url = protectedEndpoint(url);
+      String token = Base64.getEncoder().encodeToString((user + ":" + password).getBytes(StandardCharsets.UTF_8));
+      _auth.put("Authorization", "Basic " + token);
       }
+    _url = url;
     }
-    
+
+  // Existing survey callers supply remote HTTP URLs. Use their site-specific
+  // local tunnel instead, never a global override that could swap surveys.
+  private static String protectedEndpoint(String url) {
+    String port = null;
+    if ("http://134.158.243.139:24499".equals(url)) port = System.getenv("FINK_ES_CC_PORT");
+    if ("http://157.136.253.253:24499".equals(url)) port = System.getenv("FINK_ES_IJCLAB_PORT");
+    if (port != null && port.matches("[0-9]{1,5}") && Integer.parseInt(port) > 0 && Integer.parseInt(port) <= 65535) {
+      return "http://127.0.0.1:" + port;
+      }
+    java.net.URI uri = java.net.URI.create(url);
+    if (uri.getHost() != null && uri.getUserInfo() == null &&
+        ("https".equalsIgnoreCase(uri.getScheme()) ||
+         ("http".equalsIgnoreCase(uri.getScheme()) && "127.0.0.1".equals(uri.getHost())))) {
+      return url;
+      }
+    throw new IllegalArgumentException("ES authentication requires HTTPS or a configured loopback tunnel");
+    }
+
   // Create index ==============================================================  
     
   /** Create new <em>ElasticSearch</em> simple index.
@@ -569,7 +593,7 @@ public class ESClient {
     double value = 0;
     log.info("Searching " + idxName + "=" + idxValue + "/" + fieldName);
     try {
-      answer = _httpClient.get(_url + "/" + idxName + "/_doc/" + idxValue + "?_source_includes=" + fieldName, null);
+      answer = _httpClient.get(_url + "/" + idxName + "/_doc/" + idxValue + "?_source_includes=" + fieldName, _auth);
       JSONObject answerJ = new JSONObject(answer);
       value = answerJ.getJSONObject("_source")
                      .getDouble(fieldName);
@@ -595,7 +619,7 @@ public class ESClient {
     double[] value = new double[]{};
     log.info("Searching " + idxName + "=" + idxValue + "/" + fieldName);
     try {
-      answer = _httpClient.get(_url + "/" + idxName + "/_doc/" + idxValue + "?_source_includes=" + fieldName, null);
+      answer = _httpClient.get(_url + "/" + idxName + "/_doc/" + idxValue + "?_source_includes=" + fieldName, _auth);
       JSONObject answerJ = new JSONObject(answer);
       JSONArray jvalue = answerJ.getJSONObject("_source")
                                 .getJSONArray(fieldName);
@@ -1100,9 +1124,6 @@ public class ESClient {
   
   private Map<String, String> _auth;
   
-  // TBD: it shoould not be hardwired here
-  private static String CREDENTIALS = "elastic:elastic";
-   
   private ConcurrentMap<String, List<String>> _commands = new ConcurrentHashMap<>();
         
   /** Logging . */

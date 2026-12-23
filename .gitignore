@@ -10,3 +10,4 @@
 **/*.log
 **/.zshhistory
 **/#*
+/.fink-es.env
