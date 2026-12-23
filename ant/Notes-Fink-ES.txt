@@ -47,6 +47,18 @@ CC:     134.158.243.139
 
 --------------------------------------------------------------------------------
 
+passwords
+---------
+curl -u elastic -X POST "http://134.158.243.139:24499/_security/user/elastic/_password" \
+  -H 'Content-Type: application/json' \
+  --data-binary '{"password": "prakrsno"}'
+curl -u elastic http://134.158.243.139:24499/_security/_authenticate
+
+curl -u elastic -X POST "http://157.136.253.253:24499/_security/user/elastic/_password" \
+  -H 'Content-Type: application/json' \
+  --data-binary '{"password": "prakrsno"}'
+curl -u elastic http://134.158.243.139:24499/_security/_authenticate
+
 migration IJCLab -> CC
 ----------------------
 

@@ -11,6 +11,10 @@ if [[ ! "x" = "x${java_home}" ]]; then
   export JAVA_HOME="${java_home}"
   export PATH="${JAVA_HOME}/bin:${PATH}"
   fi
+if [ -r "$HOME/Lomikel/.fink-es.env" ]; then
+  source "$HOME/Lomikel/.fink-es.env"
+  fi
+ 
 # unused: graphviz is not defined in any build-*.properties (build.xml uses dot)
 #if [[ ! "x" = "x${graphviz}" ]]; then
 #  export PATH="${graphviz}/bin:${PATH}"
