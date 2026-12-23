@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 
 import argparse
-import requests
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import fink_es_http as es_http
 import matplotlib.pyplot as plt
 
 DEFAULT_ES_URL = "http://157.136.253.253:24499"
@@ -89,7 +92,7 @@ def es_search(es_url, index, body, scroll=None):
     if scroll:
         params["scroll"] = scroll
 
-    r = requests.post(url, params=params, json=body, timeout=REQUEST_TIMEOUT)
+    r = es_http.post(url, params=params, json=body, timeout=REQUEST_TIMEOUT)
     r.raise_for_status()
     return r.json()
 
@@ -101,7 +104,7 @@ def es_scroll(es_url, scroll_id, scroll="2m"):
         "scroll_id": scroll_id,
     }
 
-    r = requests.post(url, json=body, timeout=REQUEST_TIMEOUT)
+    r = es_http.post(url, json=body, timeout=REQUEST_TIMEOUT)
     r.raise_for_status()
     return r.json()
 
@@ -215,7 +218,7 @@ def mget_radec_points(es_url, radec_index, location_field, mjd_id_pairs, chunk_s
         }
 
         url = f"{es_url}/{radec_index}/_mget"
-        r = requests.post(url, json=body, timeout=REQUEST_TIMEOUT)
+        r = es_http.post(url, json=body, timeout=REQUEST_TIMEOUT)
 
         if not r.ok:
             print("Bad _mget request:")

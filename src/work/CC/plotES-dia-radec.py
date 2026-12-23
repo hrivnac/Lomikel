@@ -2,7 +2,10 @@
 
 import argparse
 import random
-import requests
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import fink_es_http as es_http
 import matplotlib.pyplot as plt
 
 DEFAULT_ES_URL = "http://134.158.243.139:24499"
@@ -61,7 +64,7 @@ def es_search(es_url, index, body, scroll = None):
     
     if scroll:
         params["scroll"] = scroll
-    r = requests.post(url, params=params, json=body, headers={"-u":"elastic:elastic"})
+    r = es_http.post(url, params=params, json=body)
     r.raise_for_status()
     return r.json()
 
@@ -71,7 +74,7 @@ def es_scroll(es_url, scroll_id, scroll = "2m"):
         "scroll": scroll,
         "scroll_id": scroll_id,
     }
-    r = requests.post(url, json = body)
+    r = es_http.post(url, json = body)
     r.raise_for_status()
     return r.json()
 
@@ -79,7 +82,7 @@ def es_clear_scroll(es_url, scroll_id):
     if not scroll_id:
         return
     try:
-        requests.delete(
+        es_http.delete(
             f"{es_url}/_search/scroll",
             json={"scroll_id": [scroll_id]},
             timeout = 10,

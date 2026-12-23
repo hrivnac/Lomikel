@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 
 import sys
-import requests
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import fink_es_http as es_http
 import matplotlib.pyplot as plt
 
 ES_URL = "http://134.158.243.139:24499"
@@ -10,7 +12,7 @@ FIELD = "location"
 
 def get_document(ss_id):
     url = f"{ES_URL}/{INDEX}/_doc/{ss_id}"
-    r = requests.get(url, timeout=60)
+    r = es_http.get(url, timeout=60)
     r.raise_for_status()
     data = r.json()
     if not data.get("found", False):
