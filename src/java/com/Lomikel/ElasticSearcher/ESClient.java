@@ -45,29 +45,26 @@ public class ESClient {
       if (user == null || user.isEmpty() || user.contains(":") || password == null || password.isEmpty()) {
         throw new IllegalArgumentException("Set both FINK_ES_USER and FINK_ES_PASSWORD");
         }
-      url = protectedEndpoint(url);
+      url = checkedEndpoint(url);
       String token = Base64.getEncoder().encodeToString((user + ":" + password).getBytes(StandardCharsets.UTF_8));
       _auth.put("Authorization", "Basic " + token);
       }
     _url = url;
     }
 
-  // Existing survey callers supply remote HTTP URLs. Use their site-specific
-  // local tunnel instead, never a global override that could swap surveys.
-  private static String protectedEndpoint(String url) {
-    String port = null;
-    if ("http://134.158.243.139:24499".equals(url)) port = System.getenv("FINK_ES_CC_PORT");
-    if ("http://157.136.253.253:24499".equals(url)) port = System.getenv("FINK_ES_IJCLAB_PORT");
-    if (port != null && port.matches("[0-9]{1,5}") && Integer.parseInt(port) > 0 && Integer.parseInt(port) <= 65535) {
-      return "http://127.0.0.1:" + port;
-      }
+  // Temporary HTTP compatibility for the two historical survey endpoints only.
+  // Basic authentication over these direct connections is not encrypted.
+  private static String checkedEndpoint(String url) {
     java.net.URI uri = java.net.URI.create(url);
-    if (uri.getHost() != null && uri.getUserInfo() == null &&
+    String host = uri.getHost();
+    boolean survey = uri.getPort() == 24499 &&
+        ("134.158.243.139".equals(host) || "157.136.253.253".equals(host));
+    if (host != null && uri.getUserInfo() == null &&
         ("https".equalsIgnoreCase(uri.getScheme()) ||
-         ("http".equalsIgnoreCase(uri.getScheme()) && "127.0.0.1".equals(uri.getHost())))) {
+         ("http".equalsIgnoreCase(uri.getScheme()) && (survey || "127.0.0.1".equals(host))))) {
       return url;
       }
-    throw new IllegalArgumentException("ES authentication requires HTTPS or a configured loopback tunnel");
+    throw new IllegalArgumentException("Unapproved endpoint for ES authentication");
     }
 
   // Create index ==============================================================  

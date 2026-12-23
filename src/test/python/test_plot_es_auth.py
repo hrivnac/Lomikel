@@ -30,13 +30,12 @@ class Authentication(unittest.TestCase):
                 headers = send.call_args[0][0].headers
                 self.assertNotIn("-u", headers)
                 self.assertTrue(headers.get("Authorization") == expected)
-            for host, site, port in [("134.158.243.139", "CC", "21001"),
-                                     ("157.136.253.253", "IJCLAB", "21002")]:
+            for host in ("134.158.243.139", "157.136.253.253"):
                 remote = f"http://{host}:24499/index/_search"
-                with self.assertRaises(ValueError):
-                    es.post(remote)
-                os.environ[f"FINK_ES_{site}_PORT"] = port
                 es.post(remote)
-                self.assertEqual(send.call_args[0][0].url, f"http://127.0.0.1:{port}/index/_search")
+                self.assertEqual(send.call_args[0][0].url, remote)
+                self.assertTrue(send.call_args[0][0].headers.get("Authorization") == expected)
+                with self.assertRaises(ValueError):
+                    es.post(f"http://{host}:24498/index/_search")
             with self.assertRaises(ValueError):
                 es.post("http://example.invalid/_search")

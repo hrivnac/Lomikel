@@ -33,6 +33,18 @@ public class ESAuthTest {
       client.size("test");
       if (!matched.get()) throw new AssertionError("Unexpected authentication");
       if (user != null) {
+        // Construction only: no calls to the survey servers.
+        for (String host : new String[]{"134.158.243.139", "157.136.253.253"}) {
+          String site = "http://" + host + ":24499";
+          ESClient direct = new ESClient(site);
+          java.lang.reflect.Field endpoint = ESClient.class.getDeclaredField("_url");
+          endpoint.setAccessible(true);
+          if (!site.equals(endpoint.get(direct))) throw new AssertionError("Rewrote site endpoint");
+          try {
+            new ESClient("http://" + host + ":24498");
+            throw new AssertionError("Unexpected site port accepted");
+          } catch (IllegalArgumentException rejected) { }
+        }
         matched.set(false);
         try {
           com.Lomikel.Utils.SmallHttpClient.get("http://127.0.0.1:" + server.getAddress().getPort() + "/redirect",
