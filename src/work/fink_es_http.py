@@ -1,11 +1,11 @@
 """One authentication policy for initial reads, scrolls and cleanup."""
 import os
-from urllib.parse import urlsplit, urlunsplit
+from urllib.parse import urlsplit
 
 import requests
 
-_TUNNELS = {"134.158.243.139:24499": "FINK_ES_CC_PORT",
-            "157.136.253.253:24499": "FINK_ES_IJCLAB_PORT"}
+# Temporary compatibility: Basic auth on these HTTP endpoints is unencrypted.
+_DIRECT_SITES = {"134.158.243.139:24499", "157.136.253.253:24499"}
 
 
 def _request(method, url, **kwargs):
@@ -18,14 +18,9 @@ def _request(method, url, **kwargs):
     if user is not None or password is not None:
         if not user or ":" in user or not password:
             raise ValueError("Set both FINK_ES_USER and FINK_ES_PASSWORD")
-        if parts.scheme == "http" and parts.netloc in _TUNNELS:
-            port = int(os.environ.get(_TUNNELS[parts.netloc], "0"))
-            if not 0 < port <= 65535:
-                raise ValueError("Configure a loopback tunnel: " + _TUNNELS[parts.netloc])
-            url = urlunsplit(parts._replace(netloc=f"127.0.0.1:{port}"))
-        elif not (parts.scheme == "https" or
-                  (parts.scheme == "http" and parts.hostname == "127.0.0.1")):
-            raise ValueError("Authentication requires HTTPS or a loopback tunnel")
+        direct = parts.netloc in _DIRECT_SITES or parts.hostname == "127.0.0.1"
+        if not (parts.scheme == "https" or (parts.scheme == "http" and direct)):
+            raise ValueError("Unapproved endpoint for ES authentication")
         auth = (user.encode("utf-8"), password.encode("utf-8"))
     with requests.Session() as session:
         session.trust_env = False  # no implicit netrc or proxy credentials
