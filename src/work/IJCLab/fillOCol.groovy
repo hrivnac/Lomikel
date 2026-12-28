@@ -25,7 +25,7 @@ now = System.currentTimeMillis();
 client = new AsynchHBaseClient("vdhbase1.lal.in2p3.fr", 2183);
 client.setMaxQueueSize(100);
 client.connect("ztf", "schema_4.0_6.1.1");
-//client.setLimit(20000);
+client.setLimit(200);
 
 jc = new JanusClient("/opt/janusgraph-1/conf/gremlin-server/IJCLabRW.properties")
 gr = new FinkGremlinRecipiesG(jc)
